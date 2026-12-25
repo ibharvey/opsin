@@ -683,6 +683,10 @@ class FunctionalReplacement {
 			replaceableAtoms.addAll(ethericOxygen);
 		}
 
+		if (locantEl != null && numberOfAtomsToReplace > 1 && replaceableAtoms.size() > numberOfAtomsToReplace) {
+			replaceableAtoms = sortOxygensByLocants(replaceableAtoms, locantEl.getValue().split(","));
+		}
+
 		int totalOxygen = replaceableAtoms.size();
 		if (numberOfAtomsToReplace >1){
 			if (totalOxygen < numberOfAtomsToReplace){
@@ -843,6 +847,9 @@ class FunctionalReplacement {
 				throw new StructureBuildingException("Both a -OH and =O are required for nitrido prefix functional replacement");
 			}
 			oxygenAtoms.removeAll(singleBondedOxygen);
+		}
+		if (locantEl != null && numberOfAtomsToReplace > 1 && oxygenAtoms.size() > numberOfAtomsToReplace) {
+			oxygenAtoms = sortOxygensByLocants(oxygenAtoms, locantEl.getValue().split(","));
 		}
 		if (numberOfAtomsToReplace >1 && oxygenAtoms.size() < numberOfAtomsToReplace){
 			numberOfAtomsToReplace=1;
@@ -1057,6 +1064,31 @@ class FunctionalReplacement {
 			}
 		}
 		return oxygenWithAppropriateLocants;
+	}
+
+	/**
+	 * Moves the oxygens to be replaced to the start of the list, such that there is one for each of the locants
+	 * e.g. for the 1,3-diamido of 1,3-diamidodiphosphoric acid an oxygen from each phosphorus, rather than two from the first
+	 * @param oxygenAtoms
+	 * @param locants
+	 * @return
+	 */
+	private List<Atom> sortOxygensByLocants(List<Atom> oxygenAtoms, String[] locants) {
+		Set<Atom> sortedOxygenAtoms = new LinkedHashSet<>();
+		for (String locant : locants) {
+			for (Atom atom : oxygenAtoms) {
+				if (sortedOxygenAtoms.contains(atom)) {
+					continue;
+				}
+				Atom atomWithLocant = atom.getLocants().isEmpty() ? OpsinTools.depthFirstSearchForAtomWithNumericLocant(atom) : atom;
+				if (atomWithLocant != null && atomWithLocant.getLocants().contains(locant)) {
+					sortedOxygenAtoms.add(atom);
+					break;
+				}
+			}
+		}
+		sortedOxygenAtoms.addAll(oxygenAtoms);
+		return new ArrayList<>(sortedOxygenAtoms);
 	}
 
 	private boolean allLocantsP(String[] locants) {
