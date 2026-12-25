@@ -5,12 +5,14 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -30,6 +32,10 @@ import static uk.ac.cam.ch.wwmm.opsin.XmlDeclarations.*;
 class StereochemistryHandler {
 	
 	private static final Logger LOG = LogManager.getLogger(StereochemistryHandler.class);
+
+	private static final Pattern matchPseudoasymmetricDescriptor = Pattern.compile("[rs](\\^?\\*)?$");
+	/** As the enantiomer of a compound has the same r/s descriptors, rs describes a mixture of diastereomers */
+	private static final Pattern matchPseudoasymmetricMixture = Pattern.compile("r/?s$");
 	
 	private final BuildState state;
 	private final Map<Atom, StereoCentre> atomStereoCentreMap;
@@ -39,13 +45,28 @@ class StereochemistryHandler {
 	private final Set<Set<Atom>> ringAtomPairsUsedForCisTrans = new HashSet<>();
 	private final Map<Bond, AxialBond> bondAxialMap;
 	private final Map<Bond, AxialBond> notExplicitlyDefinedAxialBondMap;
+	private final List<Cumulene> cumulenes;
 	private final List<Cumulene> notExplicitlyDefinedCumulenes;
 
+	/** May be null, in which case only CIP rules 1 and 2 are used */
+	private final StereoAnalyser stereoAnalyser;
+	/** Non-null while assigning descriptors that may require CIP rules 3-5 */
+	private StereoDescriptorResolver descriptorResolver;
+	/** Atoms/bonds which are possibly stereogenic, but were not identified by the StereoAnalyser as stereocentres/stereobonds */
+	private final Set<Atom> configurationDependentAtoms = new HashSet<>();
+	private final Set<Bond> configurationDependentBonds = new HashSet<>();
+	private final Map<Atom, StereoGroupType> atomToUnresolvedStereoGroup = new HashMap<>();
+	private final Set<StereoGroupType> stereoGroupsOfChiralCentres = new HashSet<>();
+
+	/**
+	 * @param stereoAnalyser The StereoAnalyser used to generate the other parameters. This allows CIP rules 3-5 to be used
+	 */
 	StereochemistryHandler(BuildState state,
 						   Map<Atom, StereoCentre> atomStereoCentreMap,
 						   Map<Bond, StereoBond> bondStereoBondMap,
 						   Map<Bond, AxialBond> bondAxialMap,
-						   List<Cumulene> cumulenes) {
+						   List<Cumulene> cumulenes,
+						   StereoAnalyser stereoAnalyser) {
 		this.state = state;
 		this.atomStereoCentreMap = atomStereoCentreMap;
 		notExplicitlyDefinedStereoCentreMap = new HashMap<>(atomStereoCentreMap);
@@ -53,15 +74,150 @@ class StereochemistryHandler {
 		notExplicitlyDefinedStereoBondMap = new HashMap<>(bondStereoBondMap);
 		this.bondAxialMap = bondAxialMap;
 		notExplicitlyDefinedAxialBondMap = new HashMap<>(bondAxialMap);
+		this.cumulenes = cumulenes;
 		notExplicitlyDefinedCumulenes = new ArrayList<>(cumulenes);
+		this.stereoAnalyser = stereoAnalyser;
 	}
 
 	/**
 	 * Processes and assigns stereochemistry elements to appropriate fragments
+	 * Most names only require CIP rules 1 and 2, so the remaining rules are only considered if these are inadequate
 	 * @param stereoChemistryEls 
 	 * @throws StructureBuildingException
 	 */
 	void applyStereochemicalElements(List<Element> stereoChemistryEls) throws StructureBuildingException {
+		boolean warnOnFailure = state.n2sConfig.warnRatherThanFailOnUninterpretableStereochemistry();
+		if (stereoAnalyser == null || !containsDescriptorDependentOnCipRules(stereoChemistryEls)) {
+			applyStereochemicalElements(stereoChemistryEls, warnOnFailure);
+			return;
+		}
+		StereochemistrySnapshot initialState = new StereochemistrySnapshot(stereoChemistryEls);
+		StereochemistryException failure;
+		try {
+			applyStereochemicalElements(stereoChemistryEls, false);
+			return;
+		}
+		catch (StereochemistryException e) {
+			failure = e;
+		}
+		initialState.restore();
+		stereoAnalyser.findPossiblyStereogenicUnits(configurationDependentAtoms, configurationDependentBonds);
+		configurationDependentAtoms.removeAll(atomStereoCentreMap.keySet());
+		configurationDependentBonds.removeAll(bondStereoBondMap.keySet());
+		descriptorResolver = new StereoDescriptorResolver(stereoAnalyser);
+		try {
+			applyStereochemicalElements(stereoChemistryEls, false);
+			return;
+		}
+		catch (UnresolvableDescriptorsException e) {
+			failure = e;
+		}
+		catch (StereochemistryException e) {
+			//the initial failure is more informative
+			LOG.debug(e.getMessage(), e);
+		}
+		finally {
+			descriptorResolver = null;
+		}
+		if (!warnOnFailure) {
+			throw failure;
+		}
+		initialState.restore();
+		applyStereochemicalElements(stereoChemistryEls, true);
+	}
+
+	private boolean containsDescriptorDependentOnCipRules(List<Element> stereoChemistryEls) {
+		for (Element stereoChemistryEl : stereoChemistryEls) {
+			String type = stereoChemistryEl.getAttributeValue(TYPE_ATR);
+			if (R_OR_S_TYPE_VAL.equals(type) || E_OR_Z_TYPE_VAL.equals(type)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Thrown if stereodescriptors were successfully matched to atoms/bonds, but no configuration could be found that corresponds to them */
+	private static class UnresolvableDescriptorsException extends StereochemistryException {
+		private static final long serialVersionUID = 1L;
+		UnresolvableDescriptorsException(StereochemistryException cause) {
+			super(cause.getMessage(), cause);
+		}
+	}
+
+	/** Allows the changes made by applyStereochemicalElements to be undone */
+	private class StereochemistrySnapshot {
+		private final Map<Atom, AtomParity> atomParities = new HashMap<>();
+		private final Map<AtomParity, Integer> parities = new IdentityHashMap<>();
+		private final Map<AtomParity, StereoGroup> stereoGroups = new IdentityHashMap<>();
+		private final Map<Bond, BondStereo> bondStereos = new HashMap<>();
+		private final List<Element> stereoChemistryEls;
+		private final List<Element> parents = new ArrayList<>();
+		private final List<Element> nextSiblings = new ArrayList<>();
+		private final int warningCount = state.getWarnings().size();
+		private final int numRacGrps = state.numRacGrps;
+
+		StereochemistrySnapshot(List<Element> stereoChemistryEls) {
+			for (Atom atom : stereoAnalyser.getAtoms()) {
+				AtomParity atomParity = atom.getAtomParity();
+				if (atomParity != null) {
+					atomParities.put(atom, atomParity);
+					parities.put(atomParity, atomParity.getParity());
+					stereoGroups.put(atomParity, atomParity.getStereoGroup());
+				}
+			}
+			for (Bond bond : stereoAnalyser.getBonds()) {
+				if (bond.getBondStereo() != null) {
+					bondStereos.put(bond, bond.getBondStereo());
+				}
+			}
+			this.stereoChemistryEls = stereoChemistryEls;
+			for (Element stereoChemistryEl : stereoChemistryEls) {
+				parents.add(stereoChemistryEl.getParent());
+				nextSiblings.add(OpsinTools.getNextSibling(stereoChemistryEl));
+			}
+		}
+
+		void restore() {
+			for (Atom atom : stereoAnalyser.getAtoms()) {
+				AtomParity atomParity = atomParities.get(atom);
+				if (atomParity != null) {
+					atomParity.setParity(parities.get(atomParity));
+					atomParity.setStereoGroup(stereoGroups.get(atomParity));
+				}
+				atom.setAtomParity(atomParity);
+			}
+			for (Bond bond : stereoAnalyser.getBonds()) {
+				bond.setBondStereo(bondStereos.get(bond));
+			}
+			//elements with the same parent are in left to right order, so going backwards means that the next sibling will have already been restored
+			for (int i = stereoChemistryEls.size() - 1; i >= 0; i--) {
+				Element stereoChemistryEl = stereoChemistryEls.get(i);
+				if (stereoChemistryEl.getParent() == null) {
+					Element nextSibling = nextSiblings.get(i);
+					if (nextSibling != null) {
+						OpsinTools.insertBefore(nextSibling, stereoChemistryEl);
+					}
+					else {
+						parents.get(i).addChild(stereoChemistryEl);
+					}
+				}
+			}
+			List<OpsinWarning> warnings = state.getWarnings();
+			warnings.subList(warningCount, warnings.size()).clear();
+			state.numRacGrps = numRacGrps;
+			notExplicitlyDefinedStereoCentreMap.clear();
+			notExplicitlyDefinedStereoCentreMap.putAll(atomStereoCentreMap);
+			notExplicitlyDefinedStereoBondMap.clear();
+			notExplicitlyDefinedStereoBondMap.putAll(bondStereoBondMap);
+			notExplicitlyDefinedAxialBondMap.clear();
+			notExplicitlyDefinedAxialBondMap.putAll(bondAxialMap);
+			notExplicitlyDefinedCumulenes.clear();
+			notExplicitlyDefinedCumulenes.addAll(cumulenes);
+			ringAtomPairsUsedForCisTrans.clear();
+		}
+	}
+
+	private void applyStereochemicalElements(List<Element> stereoChemistryEls, boolean warnOnFailure) throws StructureBuildingException {
 		List<Element> locantedStereoChemistryEls = new ArrayList<>();
 		List<Element> unlocantedStereoChemistryEls = new ArrayList<>();
 		List<Element> carbohydrateStereoChemistryEls = new ArrayList<>();
@@ -88,7 +244,7 @@ class StereochemistryHandler {
 				matchStereochemistryToAtomsAndBonds(stereochemistryEl);
 			}
 			catch (StereochemistryException e) {
-				if (state.n2sConfig.warnRatherThanFailOnUninterpretableStereochemistry()){
+				if (warnOnFailure){
 					state.addWarning(OpsinWarningType.STEREOCHEMISTRY_IGNORED, e.getMessage());
 				}
 				else{
@@ -99,12 +255,21 @@ class StereochemistryHandler {
 		if (!carbohydrateStereoChemistryEls.isEmpty()){
 			processCarbohydrateStereochemistry(carbohydrateStereoChemistryEls);
 		}
+		if (descriptorResolver != null) {
+			//cis/trans can only be checked against the locanted descriptors once these have been resolved
+			moveCisTransToEnd(unlocantedStereoChemistryEls);
+		}
+		boolean descriptorsResolved = descriptorResolver == null;
 		for (Element stereochemistryEl : unlocantedStereoChemistryEls) {
+			if (!descriptorsResolved && stereochemistryEl.getAttributeValue(TYPE_ATR).equals(CISORTRANS_TYPE_VAL)) {
+				resolveDescriptors();
+				descriptorsResolved = true;
+			}
 			try {
 				matchStereochemistryToAtomsAndBonds(stereochemistryEl);
 			}
 			catch (StereochemistryException e) {
-				if (state.n2sConfig.warnRatherThanFailOnUninterpretableStereochemistry()){
+				if (warnOnFailure){
 					state.addWarning(OpsinWarningType.STEREOCHEMISTRY_IGNORED, e.getMessage());
 				}
 				else{
@@ -113,8 +278,12 @@ class StereochemistryHandler {
 			}
 		}
 
+		if (!descriptorsResolved) {
+			resolveDescriptors();
+		}
+
 		if (globalRacemicOrRelative.size() > 1) {
-			if (state.n2sConfig.warnRatherThanFailOnUninterpretableStereochemistry()){
+			if (warnOnFailure){
 				state.addWarning(OpsinWarningType.STEREOCHEMISTRY_IGNORED, "More than one global indicator of rac- or rel- was specified");
 			} else {
 				throw new StructureBuildingException("More than one global indicator of rac- or rel- was specified");
@@ -126,7 +295,7 @@ class StereochemistryHandler {
 				matchStereochemistryToAtomsAndBonds(stereochemistryEl);
 			}
 			catch (StereochemistryException e) {
-				if (state.n2sConfig.warnRatherThanFailOnUninterpretableStereochemistry()){
+				if (warnOnFailure){
 					state.addWarning(OpsinWarningType.STEREOCHEMISTRY_IGNORED, e.getMessage());
 				}
 				else{
@@ -141,6 +310,37 @@ class StereochemistryHandler {
 		return AXIAL_TYPE_VAL.equals(stereoChemistryEl.getAttributeValue(TYPE_ATR)) && ("m".equals(value) || "p".equals(value));
 	}
 
+	private void moveCisTransToEnd(List<Element> stereoChemistryEls) {
+		List<Element> cisTransEls = new ArrayList<>();
+		for (Element stereoChemistryEl : stereoChemistryEls) {
+			if (stereoChemistryEl.getAttributeValue(TYPE_ATR).equals(CISORTRANS_TYPE_VAL)) {
+				cisTransEls.add(stereoChemistryEl);
+			}
+		}
+		stereoChemistryEls.removeAll(cisTransEls);
+		stereoChemistryEls.addAll(cisTransEls);
+	}
+
+	/**
+	 * Assigns configurations to the atoms and bonds where CIP rules 1 and 2 were insufficient
+	 */
+	private void resolveDescriptors() throws StereochemistryException {
+		if (stereoGroupsOfChiralCentres.size() > 1) {
+			throw new StereochemistryException("Mixtures of absolute, relative and racemic descriptors are only supported if CIP rules 1 and 2 are sufficient");
+		}
+		try {
+			descriptorResolver.resolve();
+		}
+		catch (StereochemistryException e) {
+			throw new UnresolvableDescriptorsException(e);
+		}
+		for (Entry<Atom, StereoGroupType> entry : atomToUnresolvedStereoGroup.entrySet()) {
+			//the configuration of a pseudoasymmetric centre is inverted, although its descriptor is not, in the enantiomer
+			StereoGroupType stereoGroupType = stereoGroupsOfChiralCentres.isEmpty() ? entry.getValue() : stereoGroupsOfChiralCentres.iterator().next();
+			entry.getKey().setStereoGroup(new StereoGroup(stereoGroupType));
+		}
+	}
+
 	/**
 	 * Checks that all atomParity and bondStereo elements correspond to identified stereocentres.
 	 * If they do not, they have assumedly been removed by substitution and hence the atomPaity/bondStereo is removed
@@ -149,7 +349,7 @@ class StereochemistryHandler {
 	 */
 	void removeRedundantStereoCentres(List<Atom> atomsWithPreDefinedAtomParity, List<Bond> bondsWithPreDefinedBondStereo) {
 		for (Atom atom : atomsWithPreDefinedAtomParity) {
-			if (!atomStereoCentreMap.containsKey(atom)){
+			if (!atomStereoCentreMap.containsKey(atom) && !atomToUnresolvedStereoGroup.containsKey(atom)){
 				atom.setAtomParity(null);
 			}
 		}
@@ -346,7 +546,8 @@ class StereochemistryHandler {
 	}
 
 	/**
-	 * Handles R/S stereochemistry. r/s is not currently handled
+	 * Handles R/S stereochemistry.
+	 * If CIP rules 1 and 2 are sufficient r/s is treated as R/S, as the names may just have had their case changed
 	 * @param stereoChemistryEl
 	 * @throws StructureBuildingException
 	 * @throws StereochemistryException 
@@ -364,6 +565,18 @@ class StereochemistryHandler {
 		String rOrS = stereoChemistryEl.getAttributeValue(VALUE_ATR);
 		String grpStr = stereoChemistryEl.getAttributeValue(STEREOGROUP_ATR);
 		StereoGroupType grpType = grpStr != null ? StereoGroupType.valueOf(grpStr) : StereoGroupType.Unk;
+		if (descriptorResolver != null) {
+			String descriptorText = stereoChemistryEl.getValue();
+			if (matchPseudoasymmetricMixture.matcher(descriptorText).find()) {
+				throw new StereochemistryException(descriptorText + " stereochemistry is not currently interpretable by OPSIN");
+			}
+			if (matchPseudoasymmetricDescriptor.matcher(descriptorText).find()) {
+				rOrS = rOrS.toLowerCase(Locale.ROOT);
+			}
+			else {
+				stereoGroupsOfChiralCentres.add(grpType);
+			}
+		}
 		for (Fragment fragment : possibleFragments) {
 			if (attemptAssignmentOfStereoCentreToFragment(fragment, rOrS, locant, grpType)) {
 				return;
@@ -397,8 +610,7 @@ class StereochemistryHandler {
 			List<Atom> atomList = fragment.getAtomList();
 			for (Atom potentialStereoAtom : atomList) {
 				if (notExplicitlyDefinedStereoCentreMap.containsKey(potentialStereoAtom)){
-					applyStereoChemistryToStereoCentre(potentialStereoAtom, notExplicitlyDefinedStereoCentreMap.get(potentialStereoAtom), rOrS);
-					potentialStereoAtom.setStereoGroup(new StereoGroup(stereoType));
+					applyOrDeferStereoCentreDescriptor(potentialStereoAtom, rOrS, stereoType);
 					notExplicitlyDefinedStereoCentreMap.remove(potentialStereoAtom);
 					return true;
 				}
@@ -407,13 +619,38 @@ class StereochemistryHandler {
 		else{
 			Atom potentialStereoAtom = fragment.getAtomByLocant(locant);
 			if (potentialStereoAtom !=null && notExplicitlyDefinedStereoCentreMap.containsKey(potentialStereoAtom)){
-				applyStereoChemistryToStereoCentre(potentialStereoAtom, notExplicitlyDefinedStereoCentreMap.get(potentialStereoAtom), rOrS);
-				potentialStereoAtom.setStereoGroup(new StereoGroup(stereoType));
+				applyOrDeferStereoCentreDescriptor(potentialStereoAtom, rOrS, stereoType);
 				notExplicitlyDefinedStereoCentreMap.remove(potentialStereoAtom);
+				return true;
+			}
+			if (descriptorResolver != null && configurationDependentAtoms.remove(potentialStereoAtom)) {
+				deferStereoCentreDescriptor(potentialStereoAtom, rOrS, stereoType);
 				return true;
 			}
 		}
 		return false;
+	}
+
+	private void applyOrDeferStereoCentreDescriptor(Atom atom, String rOrS, StereoGroupType stereoType) throws StereochemistryException, StructureBuildingException {
+		if (descriptorResolver != null && (rOrS.equals("r") || rOrS.equals("s"))) {
+			deferStereoCentreDescriptor(atom, rOrS, stereoType);
+			return;
+		}
+		try {
+			applyStereoChemistryToStereoCentre(atom, notExplicitlyDefinedStereoCentreMap.get(atom), rOrS);
+			atom.setStereoGroup(new StereoGroup(stereoType));
+		}
+		catch (CipOrderingException e) {
+			if (descriptorResolver == null) {
+				throw e;
+			}
+			deferStereoCentreDescriptor(atom, rOrS, stereoType);
+		}
+	}
+
+	private void deferStereoCentreDescriptor(Atom atom, String descriptor, StereoGroupType stereoType) {
+		descriptorResolver.addDescriptor(atom, descriptor);
+		atomToUnresolvedStereoGroup.put(atom, stereoType);
 	}
 
 	private boolean attemptAssignmentOfAxialStereoFragment(Fragment fragment,
@@ -683,7 +920,7 @@ class StereochemistryHandler {
 			Set<Bond> bondSet = fragment.getBondSet();
 			for (Bond potentialBond : bondSet) {
 				if (notExplicitlyDefinedStereoBondMap.containsKey(potentialBond) && (!isCisTrans || cisTransUnambiguousOnBond(potentialBond))){
-					applyStereoChemistryToStereoBond(potentialBond, notExplicitlyDefinedStereoBondMap.get(potentialBond), eOrZ);
+					applyOrDeferStereoBondDescriptor(potentialBond, eOrZ);
 					notExplicitlyDefinedStereoBondMap.remove(potentialBond);
 					return true;
 				}
@@ -691,7 +928,7 @@ class StereochemistryHandler {
 			List<Bond> sortedInterFragmentBonds = sortInterFragmentBonds(state.fragManager.getInterFragmentBonds(fragment), fragment);
 			for (Bond potentialBond : sortedInterFragmentBonds) {
 				if (notExplicitlyDefinedStereoBondMap.containsKey(potentialBond) && (!isCisTrans || cisTransUnambiguousOnBond(potentialBond))){
-					applyStereoChemistryToStereoBond(potentialBond, notExplicitlyDefinedStereoBondMap.get(potentialBond), eOrZ);
+					applyOrDeferStereoBondDescriptor(potentialBond, eOrZ);
 					notExplicitlyDefinedStereoBondMap.remove(potentialBond);
 					return true;
 				}
@@ -715,8 +952,14 @@ class StereochemistryHandler {
 						continue;
 					}
 					if (notExplicitlyDefinedStereoBondMap.containsKey(potentialBond) && (!isCisTrans || cisTransUnambiguousOnBond(potentialBond))){
-						applyStereoChemistryToStereoBond(potentialBond, notExplicitlyDefinedStereoBondMap.get(potentialBond), eOrZ);
+						applyOrDeferStereoBondDescriptor(potentialBond, eOrZ);
 						notExplicitlyDefinedStereoBondMap.remove(potentialBond);
+						return true;
+					}
+					if (descriptorResolver != null && !isCisTrans && configurationDependentBonds.remove(potentialBond)) {
+						if (!eOrZ.equals("EZ")) {
+							descriptorResolver.addDescriptor(potentialBond, eOrZ);
+						}
 						return true;
 					}
 				}
@@ -724,6 +967,18 @@ class StereochemistryHandler {
 		}
 		BondStereoValue cisOrTrans = eOrZ.equals("EZ") ? null : eOrZ.equals("E") ? BondStereoValue.TRANS : BondStereoValue.CIS;
 		return attemptAssignmentOfCumuleneStereoToFragment(fragment, false, cisOrTrans, unmodifiedLocant, isCisTrans, StereoGroupType.Abs);
+	}
+
+	private void applyOrDeferStereoBondDescriptor(Bond bond, String eOrZ) throws StereochemistryException {
+		try {
+			applyStereoChemistryToStereoBond(bond, notExplicitlyDefinedStereoBondMap.get(bond), eOrZ);
+		}
+		catch (CipOrderingException e) {
+			if (descriptorResolver == null || eOrZ.equals("EZ")) {
+				throw e;
+			}
+			descriptorResolver.addDescriptor(bond, eOrZ);
+		}
 	}
 
 	/**
@@ -795,6 +1050,10 @@ class StereochemistryHandler {
 		}
 		else if (eOrZ.equals("EZ")){
 			bond.setBondStereo(null);
+		}
+		else if (eOrZ.equals("seqCis") || eOrZ.equals("seqTrans")) {
+			//only applicable if CIP rule 5 is required
+			throw new StereochemistryException(eOrZ + " was used to describe a double bond that should be described by E/Z");
 		}
 		else{
 			throw new IllegalArgumentException("Unexpected stereochemistry type: " + eOrZ);

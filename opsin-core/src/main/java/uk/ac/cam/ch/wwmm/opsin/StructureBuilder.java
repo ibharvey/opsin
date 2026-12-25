@@ -2567,7 +2567,8 @@ class StructureBuilder {
 																					   atomStereoCentreMap,
 																					   bondStereoBondMap,
 																					   axialStereoMap,
-																					   Cumulene.findCumulenes(bonds, stereoAnalyser, atomStereoCentreMap.keySet()));
+																					   Cumulene.findCumulenes(bonds, stereoAnalyser, atomStereoCentreMap.keySet()),
+																					   stereoAnalyser);
 			stereoChemistryHandler.applyStereochemicalElements(stereoChemistryEls);
 			stereoChemistryHandler.removeRedundantStereoCentres(atomsWithPreDefinedAtomParity, bondsWithPreDefinedBondStereo);
 		}

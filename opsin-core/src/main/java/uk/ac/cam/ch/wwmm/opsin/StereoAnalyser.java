@@ -1,10 +1,12 @@
 package uk.ac.cam.ch.wwmm.opsin;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -674,6 +676,122 @@ class StereoAnalyser {
 	}
 
 	/**
+	 * Checks whether a bond could possess E/Z stereochemistry, if the ligands at each end differ
+	 * As with findStereoBonds the lone pair of a nitrogen is treated as a low priority group
+	 * @param bond
+	 * @return
+	 */
+	static boolean isPossiblyStereogenic(Bond bond) {
+		return bond.getOrder() == 2 && isPossiblyStereogenicDoubleBondAtom(bond.getFromAtom()) && isPossiblyStereogenicDoubleBondAtom(bond.getToAtom());
+	}
+
+	private static boolean isPossiblyStereogenicDoubleBondAtom(Atom atom) {
+		int bondCount = atom.getBondCount();
+		return bondCount == 3 || (bondCount == 2 && atom.getElement() == ChemEl.N && atom.getIncomingValency() == 3 && atom.getCharge() == 0);
+	}
+
+	/**
+	 * Finds atoms and bonds which are stereogenic, or may be due to the configuration of other atoms/bonds.
+	 * This includes cases not found by findStereoCentres/findStereoBonds as the atoms/bonds are mutually dependent e.g. cyclohexane-1,4-diol
+	 * Every pair of constitutionally identical ligands must lead to another potential stereocentre/stereobond.
+	 * Alternatively, as in 1,7-dioxaspiro[5.5]undecane, there may be two pairs which are related through the rings they are in.
+	 * This is a necessary, but not sufficient, condition
+	 * @param stereoAtoms Populated by this method
+	 * @param stereoBonds Populated by this method
+	 */
+	void findPossiblyStereogenicUnits(Set<Atom> stereoAtoms, Set<Bond> stereoBonds) {
+		for (Atom atom : getPotentialStereoCentres()) {
+			stereoAtoms.add(atom);
+		}
+		for (Bond bond : bonds) {
+			if (isPossiblyStereogenic(bond) && FragmentTools.notIn6MemberOrSmallerRing(bond)) {
+				stereoBonds.add(bond);
+			}
+		}
+		boolean changed = true;
+		while (changed) {
+			List<Atom> atomsToRemove = new ArrayList<>();
+			for (Atom atom : stereoAtoms) {
+				if (!identicalLigandsLeadToStereo(atom, null, stereoAtoms, stereoBonds) && !isPossiblyStereogenicDueToRings(atom)) {
+					atomsToRemove.add(atom);
+				}
+			}
+			List<Bond> bondsToRemove = new ArrayList<>();
+			for (Bond bond : stereoBonds) {
+				if (!identicalLigandsLeadToStereo(bond.getFromAtom(), bond, stereoAtoms, stereoBonds)
+						|| !identicalLigandsLeadToStereo(bond.getToAtom(), bond, stereoAtoms, stereoBonds)) {
+					bondsToRemove.add(bond);
+				}
+			}
+			stereoAtoms.removeAll(atomsToRemove);
+			stereoBonds.removeAll(bondsToRemove);
+			changed = !atomsToRemove.isEmpty() || !bondsToRemove.isEmpty();
+		}
+	}
+
+	private boolean identicalLigandsLeadToStereo(Atom atom, Bond bondToIgnore, Set<Atom> stereoAtoms, Set<Bond> stereoBonds) {
+		List<Atom> neighbours = atom.getAtomNeighbours();
+		if (bondToIgnore != null) {
+			neighbours.remove(bondToIgnore.getOtherAtom(atom));
+		}
+		for (int i = 0; i < neighbours.size(); i++) {
+			for (int j = i + 1; j < neighbours.size(); j++) {
+				if (mappingToColour.get(neighbours.get(i)).equals(mappingToColour.get(neighbours.get(j)))
+						&& !leadsToStereo(neighbours.get(i), atom, bondToIgnore, stereoAtoms, stereoBonds)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Is each of the atom's four ligands constitutionally identical to another, with these being connected to each other by rings
+	 */
+	private boolean isPossiblyStereogenicDueToRings(Atom atom) {
+		List<Atom> neighbours = atom.getAtomNeighbours();
+		if (neighbours.size() != 4) {
+			return false;
+		}
+		for (Atom neighbour : neighbours) {
+			boolean identicalLigandFound = false;
+			for (Atom otherNeighbour : neighbours) {
+				if (otherNeighbour != neighbour && mappingToColour.get(neighbour).equals(mappingToColour.get(otherNeighbour))) {
+					identicalLigandFound = true;
+				}
+			}
+			if (!identicalLigandFound || !neighbour.getAtomIsInACycle()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean leadsToStereo(Atom ligand, Atom from, Bond bondToIgnore, Set<Atom> stereoAtoms, Set<Bond> stereoBonds) {
+		Set<Atom> visited = new HashSet<>();
+		visited.add(from);
+		visited.add(ligand);
+		Deque<Atom> stack = new ArrayDeque<>();
+		stack.push(ligand);
+		while (!stack.isEmpty()) {
+			Atom atom = stack.pop();
+			if (stereoAtoms.contains(atom)) {
+				return true;
+			}
+			for (Bond bond : atom.getBonds()) {
+				if (bond != bondToIgnore && stereoBonds.contains(bond)) {
+					return true;
+				}
+				Atom neighbour = bond.getOtherAtom(atom);
+				if (visited.add(neighbour)) {
+					stack.push(neighbour);
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Determine if the atom is likely one end of an ArylAryl bond which can
 	 * support atropisomerism and return the number of adjacent Aryl D3 atoms.
 	 *
@@ -742,6 +860,14 @@ class StereoAnalyser {
 		return axialBonds;
 	}
 	
+	Collection<Atom> getAtoms() {
+		return atoms;
+	}
+
+	Collection<Bond> getBonds() {
+		return bonds;
+	}
+
 	/**
 	 * Returns a number describing the environment of an atom. Atoms with the same number are in identical environments
 	 * Null if atom was not part of this environment analysis

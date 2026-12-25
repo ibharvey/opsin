@@ -1246,6 +1246,41 @@ public class StereochemistryTest {
 		assertEquals(OPSIN_RESULT_STATUS.FAILURE, n2s.parseChemicalName("(4xi)-pent-2-ene").getStatus());
 	}
 
+	@Test
+	public void testRacemicAndRelativeWithPseudoasymmetricCentre() {
+		//the configuration of the pseudoasymmetric centre is also inverted in the enantiomer
+		assertEnhancedStereo("(1RS,2SR,4r)-cyclopentane-1,2,4-triol", 3, 0, 0);
+		assertEnhancedStereo("rac-(1R,2S,4r)-cyclopentane-1,2,4-triol", 3, 0, 0);
+		assertEnhancedStereo("(1R*,2S*,4r*)-cyclopentane-1,2,4-triol", 0, 3, 0);
+		assertEnhancedStereo("(1R,2S,4r)-cyclopentane-1,2,4-triol", 0, 0, 3);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"(1R,4R)-4-ethylcyclohexan-1-ol|no structure has the specified descriptors",
+			"(1r,4s)-4-ethylcyclohexan-1-ol|no structure has the specified descriptors",
+			"(2R,3S,4S)-2,4-dichloropentan-3-ol|no structure has the specified descriptors",
+			"(1r)-4-ethylcyclohexan-1-ol|descriptors depend on stereochemistry that was not specified",
+			"(1Z,4S)-1-ethylidene-4-methylcyclohexane|no structure has the specified descriptors"
+	})
+	public void testUnsatisfiableDescriptors(String name, String expectedMessage) {
+		OpsinResult result = n2s.parseChemicalName(name);
+		assertEquals(OPSIN_RESULT_STATUS.FAILURE, result.getStatus());
+		assertEquals("Failed to assign CIP stereochemistry, " + expectedMessage, result.getMessage());
+
+		NameToStructureConfig config = NameToStructureConfig.getDefaultConfigInstance();
+		config.setWarnRatherThanFailOnUninterpretableStereochemistry(true);
+		result = n2s.parseChemicalName(name, config);
+		assertEquals(OPSIN_RESULT_STATUS.WARNING, result.getStatus());
+		assertEquals(OpsinWarningType.STEREOCHEMISTRY_IGNORED, result.getWarnings().get(0).getType());
+	}
+
+	@Test
+	public void testCisTransCheckedAgainstPseudoasymmetricDescriptors() {
+		assertEquals(OPSIN_RESULT_STATUS.SUCCESS, n2s.parseChemicalName("trans-(1r,4r)-4-ethylcyclohexan-1-ol").getStatus());
+		assertEquals(OPSIN_RESULT_STATUS.FAILURE, n2s.parseChemicalName("cis-(1r,4r)-4-ethylcyclohexan-1-ol").getStatus());
+	}
+
 	private String atomRefsToIdStr(Atom[] atomRefs4) {
 		StringBuilder sb = new StringBuilder();
 		for (int i = 0; i < atomRefs4.length; i++) {
