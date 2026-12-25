@@ -81,11 +81,14 @@ class Cumulene {
 	 * The 2nd and 3rd atoms of the atomRefs4 are attached to one terminal atom, the 4th and 1st to the other
 	 * @param isM
 	 * @param stereoGroup
+	 * @param cipLabeller Ranks groups that only differ in configuration (m/p). If null only CIP rules 1 and 2 are used
 	 * @throws CipOrderingException
 	 */
-	void setAxialChirality(boolean isM, StereoGroup stereoGroup) throws CipOrderingException {
-		List<Atom> groups1 = getGroupsInCipOrder(getFirstTerminus(), chain.get(1));
-		List<Atom> groups2 = getGroupsInCipOrder(getLastTerminus(), chain.get(chain.size() - 2));
+	void setAxialChirality(boolean isM, StereoGroup stereoGroup, CipLabeller cipLabeller) throws CipOrderingException {
+		Atom nextToFirst = chain.get(1);
+		Atom nextToLast = chain.get(chain.size() - 2);
+		List<Atom> groups1 = cipLabeller != null ? cipLabeller.getLigandsInCipOrder(getFirstTerminus(), nextToFirst) : getGroupsInCipOrder(getFirstTerminus(), nextToFirst);
+		List<Atom> groups2 = cipLabeller != null ? cipLabeller.getLigandsInCipOrder(getLastTerminus(), nextToLast) : getGroupsInCipOrder(getLastTerminus(), nextToLast);
 		Atom[] atomRefs4 = new Atom[] {groups2.get(0), groups1.get(1), groups1.get(0), groups2.get(1)};
 		getCentralAtom().setAtomParity(atomRefs4, isM ? -1 : 1);
 		getCentralAtom().setStereoGroup(stereoGroup);

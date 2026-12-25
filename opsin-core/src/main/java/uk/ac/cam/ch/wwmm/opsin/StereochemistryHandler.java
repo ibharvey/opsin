@@ -52,6 +52,8 @@ class StereochemistryHandler {
 	private final StereoAnalyser stereoAnalyser;
 	/** Non-null while assigning descriptors that may require CIP rules 3-5 */
 	private StereoDescriptorResolver descriptorResolver;
+	/** Non-null while assigning m/p, for which the groups at an end of the axis may only differ in configuration */
+	private CipLabeller pseudoasymmetricAxisLabeller;
 	/** Atoms/bonds which are possibly stereogenic, but were not identified by the StereoAnalyser as stereocentres/stereobonds */
 	private final Set<Atom> configurationDependentAtoms = new HashSet<>();
 	private final Set<Bond> configurationDependentBonds = new HashSet<>();
@@ -238,6 +240,15 @@ class StereochemistryHandler {
 		}
 		//m/p refer to an axis with groups that only differ in configuration, hence these groups must be assigned first
 		Collections.sort(locantedStereoChemistryEls, Comparator.comparing(StereochemistryHandler::isPseudoasymmetricAxis));
+		List<Element> pseudoasymmetricAxisEls = new ArrayList<>();
+		if (descriptorResolver != null) {
+			for (Element stereoChemistryEl : locantedStereoChemistryEls) {
+				if (isPseudoasymmetricAxis(stereoChemistryEl)) {
+					pseudoasymmetricAxisEls.add(stereoChemistryEl);
+				}
+			}
+			locantedStereoChemistryEls.removeAll(pseudoasymmetricAxisEls);
+		}
 		//perform locanted before unlocanted to avoid unlocanted elements using the stereocentres a locanted element refers to
 		for (Element stereochemistryEl : locantedStereoChemistryEls) {
 			try {
@@ -280,6 +291,18 @@ class StereochemistryHandler {
 
 		if (!descriptorsResolved) {
 			resolveDescriptors();
+		}
+
+		if (!pseudoasymmetricAxisEls.isEmpty()) {
+			pseudoasymmetricAxisLabeller = new CipLabeller(stereoAnalyser.getAtoms(), stereoAnalyser.getBonds());
+			try {
+				for (Element stereochemistryEl : pseudoasymmetricAxisEls) {
+					matchStereochemistryToAtomsAndBonds(stereochemistryEl);
+				}
+			}
+			finally {
+				pseudoasymmetricAxisLabeller = null;
+			}
 		}
 
 		if (globalRacemicOrRelative.size() > 1) {
@@ -759,7 +782,7 @@ class StereochemistryHandler {
 		}
 		if (stereoVal != null) {
 			if (axial) {
-				cumulene.setAxialChirality(stereoVal == BondStereoValue.RIGHT, new StereoGroup(groupType));
+				cumulene.setAxialChirality(stereoVal == BondStereoValue.RIGHT, new StereoGroup(groupType), pseudoasymmetricAxisLabeller);
 			}
 			else {
 				cumulene.setCisTrans(stereoVal);
