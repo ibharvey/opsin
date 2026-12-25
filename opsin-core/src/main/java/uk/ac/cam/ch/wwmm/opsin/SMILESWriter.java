@@ -41,6 +41,9 @@ class SMILESWriter {
 	/**Maps between bonds and the atom that this bond will go to in the SMILES. Populated in the order the bonds are to be made */
 	private final HashMap<Bond, Atom> bondToNextAtomMap = new LinkedHashMap<>();
 
+	/**Maps the double bond/s at the ends of a cis/trans stereo unit to the bond on which its stereochemistry is specified. These only differ for cumulenes*/
+	private final Map<Bond, Bond> doubleBondToStereoBond = new HashMap<>();
+
 	/**The structure to be converted to SMILES*/
 	private final Fragment structure;
 
@@ -564,6 +567,9 @@ class SMILESWriter {
 			bond.setSmilesStereochemistry(null);
 			if (bond.hasCisTransSpecified()) {
 				bondsToVisit.add(bond);
+				Atom[] atomRefs4 = bond.getBondStereo().getAtomRefs4();
+				doubleBondToStereoBond.put(getDoubleBondOfStereo(bond, atomRefs4[1]), bond);
+				doubleBondToStereoBond.put(getDoubleBondOfStereo(bond, atomRefs4[2]), bond);
 			}
 		}
 		if (bondsToVisit.isEmpty()) {
@@ -582,6 +588,33 @@ class SMILESWriter {
 				bondsToVisit.addFirst(b);
 			}
 		}
+	}
+
+	/**
+	 * Returns the double bond that the given terminal atom of a cis/trans stereo unit has within this unit.
+	 * This is the given bond unless the unit is a cumulene e.g. C-C=C=C=C-C
+	 */
+	private Bond getDoubleBondOfStereo(Bond stereoBond, Atom terminalAtom) {
+		if (stereoBond.getOtherAtom(terminalAtom) != null) {
+			return stereoBond;
+		}
+		for (Bond bond : terminalAtom.getBonds()) {
+			if (bond.getOrder() == 2) {
+				return bond;
+			}
+		}
+		throw new RuntimeException("OPSIN Bug: Bondstereo described an atom without a double bond");
+	}
+
+	private List<Bond> getStereoBondsEndingAt(Atom atom) {
+		List<Bond> stereoBonds = new ArrayList<>();
+		for (Bond bond : atom.getBonds()) {
+			Bond stereoBond = doubleBondToStereoBond.get(bond);
+			if (stereoBond != null) {
+				stereoBonds.add(stereoBond);
+			}
+		}
+		return stereoBonds;
 	}
 
 	private List<Bond> assignDoubleBondStereochemistrySlashes(Bond bond) {
@@ -627,7 +660,7 @@ class SMILESWriter {
 
 		List<Bond> bondsFrom2ndAtom = new ArrayList<>(atomRefs4[1].getBonds());
 		bondsFrom2ndAtom.remove(bond1);
-		bondsFrom2ndAtom.remove(bond);
+		bondsFrom2ndAtom.remove(getDoubleBondOfStereo(bond, atomRefs4[1]));
 		if (bondsFrom2ndAtom.size() == 1) {//can be 0 for imines
 			if (bondToNextAtomMap.containsKey(bondsFrom2ndAtom.get(0))) {//ignore bonds to implicit hydrogen
 				bond1Other = bondsFrom2ndAtom.get(0);
@@ -643,7 +676,7 @@ class SMILESWriter {
 
 		List<Bond> bondsFrom3rdAtom = new ArrayList<>(atomRefs4[2].getBonds());
 		bondsFrom3rdAtom.remove(bond2);
-		bondsFrom3rdAtom.remove(bond);
+		bondsFrom3rdAtom.remove(getDoubleBondOfStereo(bond, atomRefs4[2]));
 		if (bondsFrom3rdAtom.size() == 1) {
 			if (bondToNextAtomMap.containsKey(bondsFrom3rdAtom.get(0))) {
 				bond2Other = bondsFrom3rdAtom.get(0);
@@ -681,33 +714,17 @@ class SMILESWriter {
 		//In non conjugated systems this will yield redundant, but consistent, information
 		bond1.setSmilesStereochemistry(bond1Direction);
 		bond2.setSmilesStereochemistry(bond2Direction);
-		for (Bond b : bond1.getOtherAtom(atomRefs4[1]).getBonds()) {
-			if (b.getBondStereo() != null) {
-				bondsToProcessNext.add(b);
-			}
-		}
-		for (Bond b : bond2.getOtherAtom(atomRefs4[2]).getBonds()) {
-			if (b.getBondStereo() != null) {
-				bondsToProcessNext.add(b);
-			}
-		}
+		bondsToProcessNext.addAll(getStereoBondsEndingAt(bond1.getOtherAtom(atomRefs4[1])));
+		bondsToProcessNext.addAll(getStereoBondsEndingAt(bond2.getOtherAtom(atomRefs4[2])));
 		
 
 		if (bond1Other != null) {
 			bond1Other.setSmilesStereochemistry(bond1OtherDirection);
-			for (Bond b : bond1Other.getOtherAtom(atomRefs4[1]).getBonds()) {
-				if (b.getBondStereo() != null) {
-					bondsToProcessNext.add(b);
-				}
-			}
+			bondsToProcessNext.addAll(getStereoBondsEndingAt(bond1Other.getOtherAtom(atomRefs4[1])));
 		}
 		if (bond2Other != null) {
 			bond2Other.setSmilesStereochemistry(bond2OtherDirection);
-			for (Bond b : bond2Other.getOtherAtom(atomRefs4[2]).getBonds()) {
-				if (b.getBondStereo() != null) {
-					bondsToProcessNext.add(b);
-				}
-			}
+			bondsToProcessNext.addAll(getStereoBondsEndingAt(bond2Other.getOtherAtom(atomRefs4[2])));
 		}
 		return bondsToProcessNext;
 	}
@@ -834,7 +851,7 @@ class SMILESWriter {
 			}
 		}
 		if (hasStereo(atom)) {
-			atomSmiles.append(atomParityToSmiles(atom, depth, bondtaken));
+			atomSmiles.append(atom.getBondCount() == 2 ? cumuleneParityToSmiles(atom) : atomParityToSmiles(atom, depth, bondtaken));
 		}
 
 		if (hydrogenCount != 0 && needsSquareBrackets && chemEl != ChemEl.H){
@@ -993,6 +1010,70 @@ class SMILESWriter {
 		else{
 			return "@";
 		}
+	}
+
+	/**
+	 * Generates the chirality symbol for the central atom of an allene, or longer cumulene with an even number of double bonds.
+	 * This is interpreted as if the four groups on the terminal atoms were attached to the central atom.
+	 * As exchanging both pairs of groups has no effect, only the order of the two groups on the same terminal atom matters
+	 * @param centralAtom
+	 * @return
+	 */
+	private String cumuleneParityToSmiles(Atom centralAtom) {
+		AtomParity atomParity = centralAtom.getAtomParity();
+		List<Atom> atomRefs4 = Arrays.asList(atomParity.getAtomRefs4());
+		List<Atom> smilesOrder = new ArrayList<>();
+		for (Atom next : centralAtom.getAtomNeighbours()) {
+			Atom previous = centralAtom;
+			while (next.getBondCount() == 2) {
+				Atom temp = next;
+				next = next.getAtomNeighbours().get(next.getAtomNeighbours().get(0) == previous ? 1 : 0);
+				previous = temp;
+			}
+			for (Atom neighbour : getNeighboursInSmilesOrder(next)) {
+				if (neighbour != previous) {
+					if (!atomRefs4.contains(neighbour)) {
+						throw new RuntimeException("OPSIN Bug: Atom parity of cumulene does not refer to the groups on its terminal atoms");
+					}
+					smilesOrder.add(neighbour);
+				}
+			}
+		}
+		boolean equivalent = StereochemistryHandler.checkEquivalencyOfAtomsRefs4AndParity(atomParity.getAtomRefs4(), atomParity.getParity(), smilesOrder.toArray(new Atom[4]), 1);
+		return equivalent ? "@@" : "@";
+	}
+
+	/**
+	 * Returns the neighbours of the atom in the order in which the SMILES mentions them:
+	 * previous atom, implicit hydrogen, ring closures, ring openings, branches
+	 * @param atom
+	 * @return
+	 */
+	private List<Atom> getNeighboursInSmilesOrder(Atom atom) {
+		int depth = atom.getProperty(Atom.VISITED);
+		List<List<Atom>> groups = new ArrayList<>();
+		for (int i = 0; i < 5; i++) {
+			groups.add(new ArrayList<>());
+		}
+		for (Atom neighbour : atom.getAtomNeighbours()) {
+			Integer nDepth = neighbour.getProperty(Atom.VISITED);
+			int group;
+			if (nDepth == null) {
+				group = 1;
+			}
+			else if (nDepth < depth) {
+				group = nDepth == depth - 1 ? 0 : 2;
+			}
+			else {
+				group = nDepth == depth + 1 ? 4 : 3;
+			}
+			groups.get(group).add(neighbour);
+		}
+		List<Atom> neighbours = new ArrayList<>();
+		for (List<Atom> group : groups) {
+			neighbours.addAll(group);
+		}
+		return neighbours;
 	}
 
 	/**

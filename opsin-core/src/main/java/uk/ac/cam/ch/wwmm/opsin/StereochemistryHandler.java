@@ -39,11 +39,13 @@ class StereochemistryHandler {
 	private final Set<Set<Atom>> ringAtomPairsUsedForCisTrans = new HashSet<>();
 	private final Map<Bond, AxialBond> bondAxialMap;
 	private final Map<Bond, AxialBond> notExplicitlyDefinedAxialBondMap;
+	private final List<Cumulene> notExplicitlyDefinedCumulenes;
 
 	StereochemistryHandler(BuildState state,
 						   Map<Atom, StereoCentre> atomStereoCentreMap,
 						   Map<Bond, StereoBond> bondStereoBondMap,
-						   Map<Bond, AxialBond> bondAxialMap) {
+						   Map<Bond, AxialBond> bondAxialMap,
+						   List<Cumulene> cumulenes) {
 		this.state = state;
 		this.atomStereoCentreMap = atomStereoCentreMap;
 		notExplicitlyDefinedStereoCentreMap = new HashMap<>(atomStereoCentreMap);
@@ -51,6 +53,7 @@ class StereochemistryHandler {
 		notExplicitlyDefinedStereoBondMap = new HashMap<>(bondStereoBondMap);
 		this.bondAxialMap = bondAxialMap;
 		notExplicitlyDefinedAxialBondMap = new HashMap<>(bondAxialMap);
+		notExplicitlyDefinedCumulenes = new ArrayList<>(cumulenes);
 	}
 
 	/**
@@ -205,7 +208,7 @@ class StereochemistryHandler {
 			if (!assignAxialStereochem(stereoChemistryEl)) {
 				String message = "Could not find bond that: " + stereoChemistryEl.toXML() + " appeared to be referring to";
 				if (stereoChemistryEl.getAttributeValue(LOCANT_ATR) != null) {
-					message += ". Only the chirality axes of biaryls are supported (not chirality planes or helicity)";
+					message += ". Only the chirality axes of cumulenes and biaryls are supported (not chirality planes or helicity)";
 				}
 				throw new StereochemistryException(message);
 			}
@@ -415,13 +418,14 @@ class StereochemistryHandler {
 
 	private boolean attemptAssignmentOfAxialStereoFragment(Fragment fragment,
 														   BondStereoValue axialStereoVal,
-														   String locant) throws CipOrderingException {
+														   String locant,
+														   StereoGroupType groupType) throws StereochemistryException {
 		if (locant == null) {//undefined locant
 			for (Bond bond : fragment.getBondSet()) {
 				if (!notExplicitlyDefinedAxialBondMap.containsKey(bond)) {
 					continue;
 				}
-				setAxialStereo(bond, axialStereoVal);
+				setAxialStereo(bond, axialStereoVal, groupType);
 				return true;
 			}
 
@@ -431,7 +435,7 @@ class StereochemistryHandler {
 				if (!notExplicitlyDefinedAxialBondMap.containsKey(bond)) {
 					continue;
 				}
-				setAxialStereo(bond, axialStereoVal);
+				setAxialStereo(bond, axialStereoVal, groupType);
 				return true;
 			}
 		}
@@ -455,7 +459,7 @@ class StereochemistryHandler {
 					if (!notExplicitlyDefinedAxialBondMap.containsKey(bond)) {
 						continue;
 					}
-					setAxialStereo(bond, axialStereoVal);
+					setAxialStereo(bond, axialStereoVal, groupType);
 					return true;
 				}
 			}
@@ -463,7 +467,75 @@ class StereochemistryHandler {
 		return false;
 	}
 
-	private void setAxialStereo(Bond bond, BondStereoValue axialSteroVal) throws CipOrderingException {
+	/**
+	 * Assigns stereochemistry to a chain of cumulated double bonds that includes an atom of the given fragment.
+	 * If a locant is given it must be that of an atom of the chain, otherwise a chain that is entirely within the fragment is preferred
+	 * @param fragment
+	 * @param axial true to look for a chain with axial chirality, false to look for one with cis/trans isomerism
+	 * @param stereoVal null if the configuration is explicitly undefined
+	 * @param locant
+	 * @param isCisTrans
+	 * @param groupType
+	 * @return
+	 * @throws CipOrderingException
+	 */
+	private boolean attemptAssignmentOfCumuleneStereoToFragment(Fragment fragment, boolean axial, BondStereoValue stereoVal, String locant, boolean isCisTrans, StereoGroupType groupType) throws CipOrderingException {
+		Atom firstAtom = null;
+		Atom secondAtom = null;
+		if (locant != null) {
+			Matcher compoundLocantMatcher = OpsinTools.MATCH_COMPOUND_LOCANT.matcher(locant);
+			if (compoundLocantMatcher.find()) {
+				secondAtom = fragment.getAtomByLocant(compoundLocantMatcher.group(1));
+				if (secondAtom == null) {
+					return false;
+				}
+				locant = compoundLocantMatcher.replaceAll("");
+			}
+			firstAtom = fragment.getAtomByLocant(locant);
+			if (firstAtom == null) {
+				return false;
+			}
+		}
+		Cumulene cumulene = null;
+		for (Cumulene candidate : notExplicitlyDefinedCumulenes) {
+			if (candidate.isAxiallyChiral() != axial || (isCisTrans && !candidate.hasHydrogenAtBothEnds())) {
+				continue;
+			}
+			if (firstAtom != null) {
+				if (candidate.isReferredToBy(firstAtom, secondAtom)) {
+					cumulene = candidate;
+					break;
+				}
+			}
+			else if (candidate.isConstitutionallyStereogenic()) {
+				if (fragment.getAtomList().containsAll(candidate.getChain())) {
+					cumulene = candidate;
+					break;
+				}
+				if (cumulene == null && !Collections.disjoint(fragment.getAtomList(), candidate.getChain())) {
+					cumulene = candidate;
+				}
+			}
+		}
+		if (cumulene == null) {
+			return false;
+		}
+		if (stereoVal != null) {
+			if (axial) {
+				cumulene.setAxialChirality(stereoVal == BondStereoValue.RIGHT, new StereoGroup(groupType));
+			}
+			else {
+				cumulene.setCisTrans(stereoVal);
+			}
+		}
+		notExplicitlyDefinedCumulenes.remove(cumulene);
+		return true;
+	}
+
+	private void setAxialStereo(Bond bond, BondStereoValue axialSteroVal, StereoGroupType groupType) throws StereochemistryException {
+		if (groupType == StereoGroupType.Rac || groupType == StereoGroupType.Rel) {
+			throw new StereochemistryException("Racemic or relative axial stereochemistry is not currently supported");
+		}
 		Atom[] carriers = notExplicitlyDefinedAxialBondMap.get(bond).getOrderedStereoAtoms();
 		bond.setBondStereoElement(carriers, axialSteroVal);
 		notExplicitlyDefinedAxialBondMap.remove(bond);
@@ -567,9 +639,7 @@ class StereochemistryHandler {
 			return false;
 		}
 		String group = stereoChemistryEl.getAttributeValue(STEREOGROUP_ATR);
-		if (StereoGroupType.Rac.name().equals(group) || StereoGroupType.Rel.name().equals(group)) {
-			throw new StereochemistryException("Racemic or relative axial stereochemistry is not currently supported");
-		}
+		StereoGroupType groupType = group != null ? StereoGroupType.valueOf(group) : StereoGroupType.Abs;
 
 		Element parentSubBracketOrRoot = stereoChemistryEl.getParent();
 		List<Fragment> possibleFragments = StructureBuildingMethods.findAlternativeFragments(parentSubBracketOrRoot);
@@ -590,7 +660,10 @@ class StereochemistryHandler {
 		}
 
 		for (Fragment fragment : possibleFragments) {
-            if (attemptAssignmentOfAxialStereoFragment(fragment, axialStereoVal, locant)) {
+			if (attemptAssignmentOfCumuleneStereoToFragment(fragment, true, axialStereoVal, locant, false, groupType)) {
+				return true;
+			}
+			if (attemptAssignmentOfAxialStereoFragment(fragment, axialStereoVal, locant, groupType)) {
 				return true;
 			}
 		}
@@ -600,6 +673,7 @@ class StereochemistryHandler {
 
 
 	private boolean attemptAssignmentOfStereoBondToFragment(Fragment fragment, String eOrZ, String locant, boolean isCisTrans) throws StereochemistryException {
+		final String unmodifiedLocant = locant;
 		if (locant == null){//undefined locant
 			Set<Bond> bondSet = fragment.getBondSet();
 			for (Bond potentialBond : bondSet) {
@@ -643,7 +717,8 @@ class StereochemistryHandler {
 				}
 			}
 		}
-		return false;
+		BondStereoValue cisOrTrans = eOrZ.equals("EZ") ? null : eOrZ.equals("E") ? BondStereoValue.TRANS : BondStereoValue.CIS;
+		return attemptAssignmentOfCumuleneStereoToFragment(fragment, false, cisOrTrans, unmodifiedLocant, isCisTrans, StereoGroupType.Abs);
 	}
 
 	/**

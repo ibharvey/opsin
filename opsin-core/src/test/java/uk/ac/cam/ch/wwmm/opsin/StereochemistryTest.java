@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1160,6 +1162,78 @@ public class StereochemistryTest {
 			result = n2s.parseChemicalName(name, config);
 			assertEquals(OPSIN_RESULT_STATUS.WARNING, result.getStatus(), name);
 			assertEquals(OpsinWarningType.STEREOCHEMISTRY_IGNORED, result.getWarnings().get(0).getType(), name);
+		}
+	}
+
+	@Test
+	public void testCumulenes() throws StructureBuildingException {
+		Fragment f = fm.buildSMILES("CC=C=CC=C=C=CC=C=C=C=CC=C=CC");
+		fm.makeHydrogensExplicit();
+		List<Cumulene> cumulenes = Cumulene.findCumulenes(f.getBondSet(), new StereoAnalyser(f), Collections.<Atom>emptySet());
+		assertEquals(4, cumulenes.size());
+		int[] sizes = {3, 4, 5, 3};
+		for (int i = 0; i < sizes.length; i++) {
+			assertEquals(sizes[i], cumulenes.get(i).getChain().size());
+			assertEquals(sizes[i] % 2 == 1, cumulenes.get(i).isAxiallyChiral());
+			assertTrue(cumulenes.get(i).isConstitutionallyStereogenic());
+		}
+	}
+
+	@Test
+	public void testCumulenesNotStereogenic() throws StructureBuildingException {
+		for (String smiles : new String[] {"CC=C=C", "CC=C=C(C)C", "C1C=C=CCC1", "CC=CC=CC"}) {
+			Fragment f = fm.buildSMILES(smiles);
+			fm.makeHydrogensExplicit();
+			assertEquals(0, Cumulene.findCumulenes(f.getBondSet(), new StereoAnalyser(f), Collections.<Atom>emptySet()).size(), smiles);
+		}
+	}
+
+	@Test
+	public void testAxialStereoOfCumulenes() {
+		String m = "CC=[C@]=CC";
+		String p = "CC=[C@@]=CC";
+		for (String prefix : new String[] {"(M)-", "(Ra)-", "(R)-", "(2M)-", "(2Ra)-"}) {
+			assertEquals(m, n2s.parseChemicalName(prefix + "penta-2,3-diene").getSmiles(), prefix);
+		}
+		for (String prefix : new String[] {"(P)-", "(Sa)-", "(S)-", "(2P)-", "(2Sa)-"}) {
+			assertEquals(p, n2s.parseChemicalName(prefix + "penta-2,3-diene").getSmiles(), prefix);
+		}
+		//not expressible in InChI
+		assertEquals("CC=C=[C@@]=C=CC", n2s.parseChemicalName("(2P)-hepta-2,3,4,5-tetraene").getSmiles());
+		//ring closure on a terminal atom of the allene.
+		assertEquals("C1=[C@]=CCCCCCC1", n2s.parseChemicalName("(1P)-cyclonona-1,2-diene").getSmiles());
+		assertEquals("C1=[C@]=CCCCCCC1", n2s.parseChemicalName("[1(3)P]-cyclonona-1,2-diene").getSmiles());
+	}
+
+	@Test
+	public void testRacemicAndRelativeCumulenes() {
+		OpsinResult result = n2s.parseChemicalName("rac-(M)-penta-2,3-diene");
+		assertEquals("CC=C=CC", result.getSmiles());
+		assertEquals("CC=[C@]=CC |r|", result.getSmiles(SmilesOptions.CXSMILES_ENHANCED_STEREO));
+		result = n2s.parseChemicalName("rel-(2P)-penta-2,3-diene");
+		assertEquals("CC=[C@@]=CC |o1:2|", result.getSmiles(SmilesOptions.CXSMILES_ENHANCED_STEREO));
+	}
+
+	@Test
+	public void testCisTransStereoOfCumulenes() {
+		assertEquals("C\\C=C=C=C/C", n2s.parseChemicalName("(2Z)-hexa-2,3,4-triene").getSmiles());
+		assertEquals("C\\C=C=C=C\\C", n2s.parseChemicalName("trans-hexa-2,3,4-triene").getSmiles());
+		//conjugated so the slashes must be consistent
+		assertEquals("CC\\C=C=C=C/C=C/CC", n2s.parseChemicalName("(3Z,7E)-deca-3,4,5,7-tetraene").getSmiles());
+		assertEquals("Cl\\C=C=C=C/C=C=C=C/Cl", n2s.parseChemicalName("(1Z,5E)-1,8-dichloroocta-1,2,3,5,6,7-hexaene").getSmiles());
+	}
+
+	@Test
+	public void testUninterpretableStereoOfCumulenes() {
+		String[] names = {
+				"(2M)-buta-1,2-diene",//not chiral
+				"(1P)-cyclohexa-1,2-diene",
+				"(5m)-penta-2,3-diene",
+				"(3E)-hexa-2,3,4-triene",//not the start of a cumulene
+				"(2E)-penta-2,3-diene",
+				"(2M)-hexa-2,3,4-triene"};
+		for (String name : names) {
+			assertEquals(OPSIN_RESULT_STATUS.FAILURE, n2s.parseChemicalName(name).getStatus(), name);
 		}
 	}
 

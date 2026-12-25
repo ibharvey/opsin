@@ -185,6 +185,10 @@ public class NameToInchi {
 			else if (atomParity.getParity() < 0){
 				parity = InchiStereoParity.ODD;
 			}
+			if (atom.getBondCount() == 2) {//axial chirality of a cumulene
+				addAllenalStereo(input, opsinIdAtomMap, atom, atomRefs4, parity);
+				continue;
+			}
 			input.addStereo(InchiStereo.createTetrahedralStereo(opsinIdAtomMap.get(atom.getID()), opsinIdAtomMap.get(atomRefs4AsInt[0]), opsinIdAtomMap.get(atomRefs4AsInt[1]), opsinIdAtomMap.get(atomRefs4AsInt[2]), opsinIdAtomMap.get(atomRefs4AsInt[3]), parity));
         }
 
@@ -192,6 +196,12 @@ public class NameToInchi {
 			if (bond.hasCisTransSpecified()){
 				BondStereo bondStereo =bond.getBondStereo();
 				Atom[] atomRefs4 = bondStereo.getAtomRefs4();
+				if (bond.getOtherAtom(atomRefs4[1]) == null) {//cumulene
+					atomRefs4 = getAtomRefs4UsingCentralBond(bond, atomRefs4);
+					if (atomRefs4 == null) {
+						continue;
+					}
+				}
 				int[] atomRefs4Ids = new int[4];
 				for (int i = 0; i < atomRefs4.length; i++) {
 					atomRefs4Ids[i] = atomRefs4[i].getID();
@@ -218,6 +228,42 @@ public class NameToInchi {
     	return output.getInchi();
 	}
 	
+	/**
+	 * Adds the stereochemistry of an allene, given an atomRefs4 where the 2nd and 3rd atoms are attached to one terminal atom and the 4th and 1st to the other.
+	 * InChI does not support the stereochemistry of longer cumulenes with an even number of double bonds
+	 */
+	private static void addAllenalStereo(InchiInput input, HashMap<Integer, InchiAtom> opsinIdAtomMap, Atom centralAtom, Atom[] atomRefs4, InchiStereoParity parity) {
+		Atom terminalAtom1 = null;
+		Atom terminalAtom2 = null;
+		for (Atom neighbour : centralAtom.getAtomNeighbours()) {
+			if (neighbour.getBondToAtom(atomRefs4[1]) != null) {
+				terminalAtom1 = neighbour;
+			}
+			else if (neighbour.getBondToAtom(atomRefs4[3]) != null) {
+				terminalAtom2 = neighbour;
+			}
+		}
+		if (terminalAtom1 != null && terminalAtom2 != null) {
+			input.addStereo(InchiStereo.createAllenalStereo(opsinIdAtomMap.get(centralAtom.getID()), opsinIdAtomMap.get(atomRefs4[1].getID()), opsinIdAtomMap.get(terminalAtom1.getID()), opsinIdAtomMap.get(terminalAtom2.getID()), opsinIdAtomMap.get(atomRefs4[3].getID()), parity));
+		}
+	}
+
+	/**
+	 * In the InChI API the cis/trans stereochemistry of a cumulene with three double bonds is defined relative to its central bond.
+	 * Returns null for longer cumulenes as InChI does not support their stereochemistry
+	 */
+	private static Atom[] getAtomRefs4UsingCentralBond(Bond centralBond, Atom[] atomRefs4) {
+		Atom from = centralBond.getFromAtom();
+		Atom to = centralBond.getToAtom();
+		if (from.getBondToAtom(atomRefs4[1]) != null && to.getBondToAtom(atomRefs4[2]) != null) {
+			return new Atom[] {atomRefs4[0], from, to, atomRefs4[3]};
+		}
+		if (to.getBondToAtom(atomRefs4[1]) != null && from.getBondToAtom(atomRefs4[2]) != null) {
+			return new Atom[] {atomRefs4[0], to, from, atomRefs4[3]};
+		}
+		return null;
+	}
+
 	private static int countStereoGroup(Atom atom) {
 		StereoGroup refGroup = atom.getAtomParity().getStereoGroup();
 		int count = 0;
