@@ -74,9 +74,9 @@ This attribute is required for multi-centre acids. Acids containing OH not direc
 		<token value="B(O)(O)OB(O)O" labels="1///2/3//" suffixAppliesTo="1,5">dibor</token>
 		<token value="B(O)OBO" labels="1//2/3/" suffixAppliesTo="1,4">diboron</token>
 		<token value="P(=O)(O)OP(=O)O" labels="1///2/3//" suffixAppliesTo="1,5">diphosphon</token>
-		<token value="[As](=O)(O)O[As](=O)O" labels="1///2/3//" suffixAppliesTo="1,5">diarson</token>
+		<token value="[AsH](=O)(O)O[AsH](=O)O" labels="1///2/3//" suffixAppliesTo="1,5">diarson</token>
 		<token value="[As](=O)(O)(O)O[As](=O)(O)O" labels="1////2/3///" suffixAppliesTo="1,6">diarsor</token>
-		<token value="[Sb](=O)(O)O[Sb](=O)O" labels="1///2/3//" suffixAppliesTo="1,5">distibon</token>
+		<token value="[SbH](=O)(O)O[SbH](=O)O" labels="1///2/3//" suffixAppliesTo="1,5">distibon</token>
 		<token value="[Sb](=O)(O)(O)O[Sb](=O)(O)O" labels="1////2/3///" suffixAppliesTo="1,6">distibor</token>
 		<token value="[Te](=O)(=O)(O)O[Te](=O)(=O)O" labels="1////2/3///" suffixAppliesTo="1,6">ditellur</token>
 		<token value="[Se](=O)(=O)(O)O[Se](=O)(=O)O" labels="1////2/3///" suffixAppliesTo="1,6">diselen</token>
@@ -84,9 +84,9 @@ This attribute is required for multi-centre acids. Acids containing OH not direc
 		<token value="B(O)BO" labels="1//2/" suffixAppliesTo="1,3">hypodiboron</token>
 		<token value="P(=O)(O)P(=O)O" labels="1///2//" suffixAppliesTo="1,4">hypodiphosphon</token>
 		<token value="P(=O)(O)(O)P(=O)(O)O" labels="1////2///" suffixAppliesTo="1,5">hypodiphosphor</token>
-		<token value="[As](=O)(O)[As](=O)O" labels="1///2//" suffixAppliesTo="1,4">hypodiarson</token>
+		<token value="[AsH](=O)(O)[AsH](=O)O" labels="1///2//" suffixAppliesTo="1,4">hypodiarson</token>
 		<token value="[As](=O)(O)(O)[As](=O)(O)O" labels="1////2///" suffixAppliesTo="1,5">hypodiarsor</token>
-		<token value="[Sb](=O)(O)[Sb](=O)O" labels="1///2//" suffixAppliesTo="1,4">hypodistibon</token>
+		<token value="[SbH](=O)(O)[SbH](=O)O" labels="1///2//" suffixAppliesTo="1,4">hypodistibon</token>
 		<token value="[Sb](=O)(O)(O)[Sb](=O)(O)O" labels="1////2///" suffixAppliesTo="1,5">hypodistibor</token>
 		<token value="S(=O)(=O)(O)S(=O)(=O)O" labels="1////2///" suffixAppliesTo="1,5">hypodisulfur|dithion</token>
 		<token value="[Se](=O)(=O)(O)[Se](=O)(=O)O" labels="1////2///" suffixAppliesTo="1,5">hypodiselen</token>
