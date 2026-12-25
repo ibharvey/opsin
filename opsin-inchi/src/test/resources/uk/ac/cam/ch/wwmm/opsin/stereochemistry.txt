@@ -51,3 +51,4 @@ O-methyl (S)-(benzenesulfonothioate)	InChI=1S/C7H8O2S2/c1-9-11(8,10)7-5-3-2-4-6-
 (3R,4m,5S)-4-(2-bromoethen-1-ylidene)heptane-3,5-dithiol	InChI=1/C9H15BrS2/c1-3-8(11)7(5-6-10)9(12)4-2/h6,8-9,11-12H,3-4H2,1-2H3/t5-,8-,9+
 (R)-[(1S,2S,4S,5R)-5-ethenyl-1-azabicyclo[2.2.2]octan-2-yl](6-methoxyquinolin-4-yl)methanol	InChI=1S/C20H24N2O2/c1-3-13-12-22-9-7-14(13)10-19(22)20(23)16-6-8-21-18-5-4-15(24-2)11-17(16)18/h3-6,8,11,13-14,19-20,23H,1,7,9-10,12H2,2H3/t13-,14-,19-,20+/m0/s1
 (S)-{(4Z)-2-[(2Z)-but-2-en-1-yl]hexa-1,4-dien-1-yl}{(1Z,4Z)-2-[(2E)-but-2-en-1-yl]hexa-1,4-dien-1-yl}methanol	InChI=1S/C21H32O/c1-5-9-13-19(14-10-6-2)17-21(22)18-20(15-11-7-3)16-12-8-4/h5-12,17-18,21-22H,13-16H2,1-4H3/b9-5-,10-6-,11-7-,12-8+,20-18+/t21-/m0/s1
+2-cis-3-methylpent-2-ene	InChI=1S/C6H12/c1-4-6(3)5-2/h4H,5H2,1-3H3/b6-4-

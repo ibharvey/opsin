@@ -33,6 +33,7 @@ class StereochemistryHandler {
 	
 	private static final Logger LOG = LogManager.getLogger(StereochemistryHandler.class);
 
+	private static final Pattern MATCH_NUMERIC_LOCANT = Pattern.compile("([1-9][0-9]*)('*)");
 	private static final Pattern matchPseudoasymmetricDescriptor = Pattern.compile("[rs](\\^?\\*)?$");
 	/** As the enantiomer of a compound has the same r/s descriptors, rs describes a mixture of diastereomers */
 	private static final Pattern matchPseudoasymmetricMixture = Pattern.compile("r/?s$");
@@ -1119,6 +1120,14 @@ class StereochemistryHandler {
 						notExplicitlyDefinedStereoBondMap.remove(potentialBond);
 						return true;
 					}
+					if (isCisTrans && notExplicitlyDefinedStereoBondMap.containsKey(potentialBond)) {
+						Atom[] atomRefs4 = findChainContinuations(potentialBond);
+						if (atomRefs4 != null) {//e.g. 9-cis-retinoic acid, cis/trans relates the chain
+							potentialBond.setBondStereoElement(atomRefs4, eOrZ.equals("E") ? BondStereoValue.TRANS : BondStereoValue.CIS);
+							notExplicitlyDefinedStereoBondMap.remove(potentialBond);
+							return true;
+						}
+					}
 					if (descriptorResolver != null && !isCisTrans && configurationDependentBonds.remove(potentialBond)) {
 						if (!eOrZ.equals("EZ")) {
 							descriptorResolver.addDescriptor(potentialBond, eOrZ);
@@ -1169,6 +1178,51 @@ class StereochemistryHandler {
 		return (foundHydrogen1 && foundHydrogen2);
 	}
 
+
+	/**
+	 * Finds the atoms that continue the numbered chain at each end of a double bond between consecutively numbered atoms
+	 * e.g. for the 9,10 bond of a retinoid these are the atoms 8 and 11.
+	 * cis/trans relate these atoms, rather than hydrogens, in the names of polyenes such as the retinoids and carotenoids
+	 * @param bond
+	 * @return An atomRefs4 of continuation/bond atom/bond atom/continuation, or null if the chain does not continue at both ends
+	 */
+	private static Atom[] findChainContinuations(Bond bond) {
+		Atom a1 = bond.getFromAtom();
+		Atom a2 = bond.getToAtom();
+		Fragment frag = a1.getFrag();
+		if (frag != a2.getFrag()) {
+			return null;
+		}
+		int[] positions = new int[2];
+		String primes = null;
+		Atom[] bondAtoms = {a1, a2};
+		for (int i = 0; i < 2; i++) {
+			String locant = bondAtoms[i].getFirstLocant();
+			if (locant == null) {
+				return null;
+			}
+			Matcher m = MATCH_NUMERIC_LOCANT.matcher(locant);
+			if (!m.matches() || (primes != null && !primes.equals(m.group(2)))) {
+				return null;
+			}
+			positions[i] = Integer.parseInt(m.group(1));
+			primes = m.group(2);
+		}
+		if (Math.abs(positions[0] - positions[1]) != 1) {
+			return null;
+		}
+		Atom[] atomRefs4 = new Atom[4];
+		for (int i = 0; i < 2; i++) {
+			int adjacentPosition = positions[i] < positions[1 - i] ? positions[i] - 1 : positions[i] + 1;
+			Atom continuation = frag.getAtomByLocant(adjacentPosition + primes);
+			if (continuation == null || continuation.getBondToAtom(bondAtoms[i]) == null) {
+				return null;
+			}
+			atomRefs4[i == 0 ? 0 : 3] = continuation;
+			atomRefs4[i + 1] = bondAtoms[i];
+		}
+		return atomRefs4[0] != atomRefs4[3] ? atomRefs4 : null;
+	}
 
 	/**
 	 * Sorts bonds such that those originating from the given fragment are preferred
