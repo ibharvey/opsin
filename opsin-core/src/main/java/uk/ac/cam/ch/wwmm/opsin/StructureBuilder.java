@@ -1933,6 +1933,7 @@ class StructureBuilder {
 		if (saltExpected) {
 			deprotonateAcidIfSaltWithMetal(molecule);
 		}
+		deprotonateNitrogenAcidIfSaltWithAlkaliMetal(molecule.getChildElements(WORDRULE_EL));
 		int overallCharge = state.fragManager.getOverallCharge();
 		if (overallCharge != 0){//a net charge is present! Could just mean the counterion has not been specified though
 			balanceChargeIfPossible(molecule, overallCharge, explicitStoichiometryPresent);
@@ -1999,6 +2000,85 @@ class StructureBuilder {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Alkali metal salts of compounds with an acidic N-H, that isn't indicated by the ending of the name
+	 * e.g. potassium phthalimide, sodium imidazole
+	 * @param wordRules
+	 */
+	private void deprotonateNitrogenAcidIfSaltWithAlkaliMetal(List<Element> wordRules) {
+		if (wordRules.size() != 2) {
+			return;
+		}
+		Atom metal = null;
+		BuildResults acid = null;
+		for (Element wordRule : wordRules) {
+			BuildResults br = new BuildResults(wordRule);
+			if (br.getCharge() != 0) {
+				return;
+			}
+			List<Fragment> fragments = new ArrayList<>(br.getFragments());
+			Atom atom = fragments.size() == 1 && fragments.get(0).getAtomCount() == 1 ? fragments.get(0).getFirstAtom() : null;
+			if (atom != null && isAlkaliMetal(atom) && atom.getBondCount() == 0) {
+				metal = atom;
+			}
+			else {
+				acid = br;
+			}
+		}
+		if (metal == null || acid == null) {
+			return;
+		}
+		List<Atom> nitrogens = new ArrayList<>();
+		for (Fragment fragment : acid.getFragments()) {
+			for (Atom atom : fragment) {
+				if (isNitrogenAcid(atom)) {
+					nitrogens.add(atom);
+				}
+			}
+		}
+		if (nitrogens.size() == 1 || (nitrogens.size() > 1 && AmbiguityChecker.allAtomsEquivalent(nitrogens))) {
+			metal.setCharge(1);
+			nitrogens.get(0).addChargeAndProtons(-1, -1);
+		}
+	}
+
+	private boolean isAlkaliMetal(Atom atom) {
+		ChemEl chemEl = atom.getElement();
+		return chemEl == ChemEl.Li || chemEl == ChemEl.Na || chemEl == ChemEl.K || chemEl == ChemEl.Rb || chemEl == ChemEl.Cs;
+	}
+
+	/**
+	 * Is this the NH of an imide, sulfonimide or azole
+	 */
+	private boolean isNitrogenAcid(Atom atom) {
+		if (atom.getElement() != ChemEl.N || atom.getCharge() != 0 || atom.getBondCount() != 2 || atom.getIncomingValency() != 2 || atom.getOutValency() != 0 ||
+				!atom.getAtomIsInACycle()) {
+			return false;
+		}
+		int acylNeighbours = 0;
+		int unsaturatedNeighbours = 0;
+		for (Atom neighbour : atom.getAtomNeighbours()) {
+			for (Bond bond : neighbour.getBonds()) {
+				if (bond.getOrder() == 2) {
+					unsaturatedNeighbours++;
+					if (bond.getOtherAtom(neighbour).getElement() == ChemEl.O) {
+						acylNeighbours++;
+						break;
+					}
+				}
+			}
+		}
+		if (acylNeighbours > 0) {
+			return acylNeighbours == 2;
+		}
+		if (unsaturatedNeighbours != 2) {
+			return false;
+		}
+		List<Atom> neighbours = atom.getAtomNeighbours();
+		List<Atom> ring = StereoAnalyser.findShortestPathAvoidingAtom(neighbours.get(0), neighbours.get(1), atom);
+		return ring != null && ring.size() == 4;
 	}
 
 	/**

@@ -509,6 +509,33 @@ class StereoAnalyser {
 	}
 
 
+	/**
+	 * @return The atoms of the shortest path between start and end, that does not go through atomToAvoid, or null if there is none
+	 */
+	static List<Atom> findShortestPathAvoidingAtom(Atom start, Atom end, Atom atomToAvoid) {
+		Map<Atom, Atom> visitedAtomToPrevious = new HashMap<>();
+		visitedAtomToPrevious.put(start, null);
+		List<Atom> atomsToVisit = new ArrayList<>();
+		atomsToVisit.add(start);
+		for (int i = 0; i < atomsToVisit.size(); i++) {
+			Atom atom = atomsToVisit.get(i);
+			if (atom == end) {
+				List<Atom> path = new ArrayList<>();
+				for (Atom pathAtom = end; pathAtom != null; pathAtom = visitedAtomToPrevious.get(pathAtom)) {
+					path.add(pathAtom);
+				}
+				return path;
+			}
+			for (Atom neighbour : atom.getAtomNeighbours()) {
+				if (neighbour != atomToAvoid && !visitedAtomToPrevious.containsKey(neighbour)) {
+					visitedAtomToPrevious.put(neighbour, atom);
+					atomsToVisit.add(neighbour);
+				}
+			}
+		}
+		return null;
+	}
+
 	private boolean branchesHaveTrueStereocentre(Atom branchAtom1, Atom branchAtom2, Atom potentialStereoAtom, List<Atom> trueStereoCentres) {
 		List<Atom> atomsToVisit= new ArrayList<>();
 		Set<Atom> visitedAtoms = new HashSet<>();
