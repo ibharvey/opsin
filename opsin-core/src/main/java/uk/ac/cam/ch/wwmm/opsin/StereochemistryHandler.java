@@ -472,9 +472,11 @@ class StereochemistryHandler {
 	/**
 	 * Applies global racemic/relative stereochemistry. The logic is follows:
 	 * - Atoms are divided into two sets defined/undefined.
-	 * - (1) If there is a single undefined stereogenic atom it is set to R and marked as racemic/relative
-	 * - (2) If there is more than one the global specification is ignored.
-	 * - (3) If there are no undefined stereocenters then they are set to racemic/relative
+	 * - (1) If the name includes stereodescriptors for any of the defined atoms, all defined atoms are set to racemic/relative
+	 *       e.g. rac-1-[(1R,2R)-1,2-dibromo-4-chlorocyclopentyl]piperidine. Any undefined atoms are left undefined
+	 * - (2) If there is a single undefined stereogenic atom it is set to R and marked as racemic/relative
+	 * - (3) If there is more than one the global specification is ignored.
+	 * - (4) If there are no undefined stereocenters then they are set to racemic/relative
 	 *
 	 * @param stereoChemistryEl the stereo chemistry element
 	 * @param groupType the stereo group Rac(emic) or Rel(ative).
@@ -511,11 +513,16 @@ class StereochemistryHandler {
 		// first for all-ready (un)/defined stereochemistry
 		List<Atom> undefinedStereo = new ArrayList<>();
 		List<Atom> definedStereo   = new ArrayList<>();
+		boolean stereoStatedByDescriptors = false;
 		for (Fragment fragment : possibleFragments) {
 			List<Atom> atomList = fragment.getAtomList();
 			for (Atom potentialStereoAtom : atomList) {
 				if (potentialStereoAtom.getAtomParity() != null) {
 					definedStereo.add(potentialStereoAtom);
+					if (atomToUnresolvedStereoGroup.containsKey(potentialStereoAtom) ||
+							(atomStereoCentreMap.containsKey(potentialStereoAtom) && !notExplicitlyDefinedStereoCentreMap.containsKey(potentialStereoAtom))) {
+						stereoStatedByDescriptors = true;
+					}
 				}
 				else if (notExplicitlyDefinedStereoCentreMap.get(potentialStereoAtom) != null) {
 					undefinedStereo.add(potentialStereoAtom);
@@ -542,7 +549,7 @@ class StereochemistryHandler {
 			}
 		}
 
-		if (undefinedStereo.size() > 0) {
+		if (undefinedStereo.size() > 0 && !stereoStatedByDescriptors) {
 
 			if (undefinedStereo.size() > 1) {
 				state.addWarning(OpsinWarningType.STEREOCHEMISTRY_IGNORED,
