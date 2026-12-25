@@ -3,6 +3,7 @@ package uk.ac.cam.ch.wwmm.opsin;
 import static uk.ac.cam.ch.wwmm.opsin.XmlDeclarations.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -10,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -48,6 +50,9 @@ class FunctionalReplacement {
 		peroxy//ambiguous, also applies to etheric oxygen
 	}	
 
+	private static final List<String> GREEK_PHOSPHORUS_LOCANTS = Arrays.asList("alpha", "beta", "gamma", "delta");
+	private static final Pattern matchGreekPhosphorusLocant = Pattern.compile("(alpha|beta|gamma|delta)(,(alpha|beta|gamma|delta))*");
+	private static final Pattern matchPolyphosphate = Pattern.compile("(di|tri|tetra)phosphate?");
 	static final Pattern matchChalcogenReplacement= Pattern.compile("thio|seleno|telluro");
 	
 	private final BuildState state;
@@ -227,6 +232,109 @@ class FunctionalReplacement {
 		return groups.size() != originalNumberOfGroups;
 	}
 	
+	/**
+	 * In the names of nucleotide analogues the phosphorus atoms are given Greek letters, or are numbered without counting the oxygens
+	 * that link them, unlike in the systematic numbering in which these are also numbered (P-67.3.2)
+	 * e.g. guanosine 5'-[gamma-thio]triphosphate and guanosine 5'-O-(3-thiotriphosphate) both have the sulfur on the last phosphorus (atom 5)
+	 * If hydrogens are cited e.g. 5'-(trihydrogen 2-thiodiphosphate) the numbering is taken to be systematic
+	 * @param groups
+	 * @param brackets The brackets of a prefix that applies to a polyphosphate are removed
+	 */
+	void convertPolyphosphateLocantsToSystematicNumbering(List<Element> groups, List<Element> brackets) {
+		for (Element group : groups) {
+			if (matchChalcogenReplacement.matcher(group.getValue()).matches() || group.getValue().equals("imido")) {
+				convertPolyphosphateLocantToSystematicNumbering(group, brackets);
+			}
+		}
+	}
+
+	private void convertPolyphosphateLocantToSystematicNumbering(Element group, List<Element> brackets) {
+		Element substituent = group.getParent();
+		Element multiplierEl = OpsinTools.getPreviousSibling(group);
+		Element locantEl = multiplierEl;
+		if (multiplierEl != null && multiplierEl.getName().equals(MULTIPLIER_EL)) {
+			locantEl = OpsinTools.getPreviousSibling(multiplierEl);
+		}
+		else {
+			multiplierEl = null;
+		}
+		if (locantEl == null || !locantEl.getName().equals(LOCANT_EL)) {
+			return;
+		}
+		String[] locants = locantEl.getValue().split(",");
+		boolean greek = matchGreekPhosphorusLocant.matcher(locantEl.getValue()).matches();
+		Element bracket = substituent.getParent();
+		boolean inOwnBracket = greek && bracket.getName().equals(BRACKET_EL) && OpsinTools.getChildElementsWithTagNames(bracket, new String[]{SUBSTITUENT_EL, BRACKET_EL, ROOT_EL}).size() == 1;
+		Element acidSubOrRoot = OpsinTools.getNextSibling(inOwnBracket ? bracket : substituent);
+		if (acidSubOrRoot == null || !(acidSubOrRoot.getName().equals(ROOT_EL) || acidSubOrRoot.getName().equals(SUBSTITUENT_EL))) {
+			return;
+		}
+		Element acid = acidSubOrRoot.getChild(0);
+		Matcher m = matchPolyphosphate.matcher(acid.getValue());
+		if (!acid.getName().equals(GROUP_EL) || !m.matches()) {
+			return;
+		}
+		int phosphorusCount = m.group(1).equals("di") ? 2 : (m.group(1).equals("tri") ? 3 : 4);
+		int[] positions = new int[locants.length];//0 is the phosphorus at which the ester is formed
+		if (greek) {
+			for (int i = 0; i < locants.length; i++) {
+				positions[i] = GREEK_PHOSPHORUS_LOCANTS.indexOf(locants[i]);
+			}
+		}
+		else {
+			if (group.getValue().equals("imido") || acid.getAttribute(NUMBEROFFUNCTIONALATOMSTOREMOVE_ATR) != null || !isEsterOfNucleoside(acid)) {
+				return;
+			}
+			for (int i = 0; i < locants.length; i++) {
+				if (!locants[i].matches("[1-4]")) {
+					return;
+				}
+				positions[i] = Integer.parseInt(locants[i]) - 1;
+			}
+		}
+		for (int position : positions) {
+			if (position >= phosphorusCount) {
+				return;
+			}
+		}
+		if (locants.length == 2 && multiplierEl == null && positions[1] == positions[0] + 1 && group.getValue().equals("imido")) {
+			locantEl.setValue(Integer.toString(positions[0] * 2 + 2));//beta,gamma-imido replaces the oxygen between the phosphorus atoms
+		}
+		else {
+			String[] systematicLocants = new String[locants.length];
+			for (int i = 0; i < locants.length; i++) {
+				systematicLocants[i] = Integer.toString(positions[i] * 2 + 1);
+			}
+			locantEl.setValue(StringTools.arrayToString(systematicLocants, ","));
+		}
+		if (inOwnBracket) {
+			substituent.detach();
+			OpsinTools.insertBefore(bracket, substituent);
+			List<Element> precedingEls = new ArrayList<>();//e.g. the 5' of 5'-[gamma-thio]triphosphate
+			for (Element child : bracket.getChildElements()) {
+				if (child.getName().equals(LOCANT_EL)) {
+					precedingEls.add(child);
+				}
+			}
+			for (int i = precedingEls.size() - 1; i >= 0; i--) {
+				precedingEls.get(i).detach();
+				substituent.insertChild(precedingEls.get(i), 0);
+			}
+			bracket.detach();
+			brackets.remove(bracket);
+		}
+	}
+
+	private boolean isEsterOfNucleoside(Element acid) {
+		Element wordRule = OpsinTools.getParentWordRule(acid);
+		if (wordRule == null || !WordRule.potentialAlcoholEster.toString().equals(wordRule.getAttributeValue(WORDRULE_ATR))) {
+			return false;
+		}
+		List<Element> alcoholGroups = OpsinTools.getDescendantElementsWithTagName(wordRule.getChild(0), GROUP_EL);
+		return !alcoholGroups.isEmpty() && !alcoholGroups.contains(acid) &&
+				BIOCHEMICAL_SUBTYPE_VAL.equals(alcoholGroups.get(alcoholGroups.size() - 1).getAttributeValue(SUBTYPE_ATR));
+	}
+
 	private boolean isChalcogenSubstituent(Element group) {
 		//Is this group followed by a hyphen and directly preceded by a substituent i.e. no multiplier/locant
 		//e.g. methylthio-
