@@ -3506,6 +3506,64 @@ class ComponentProcessor {
 		for (int i = groups.size()-2; i>=0; i--) {
 			FragmentTools.assignElementLocants(groups.get(i).getFrag(), new ArrayList<>());
 		}
+		if (CARBOHYDRATE_TYPE_VAL.equals(lastGroupElementInSubOrRoot.getAttributeValue(TYPE_ATR)) && !subOrRoot.getChildElements(SUFFIX_EL).isEmpty()) {
+			assignOxygenLocantsIfAllHydroxysOfCarbohydrateAreSubstituted(subOrRoot, suffixableFragment, suffixFragments);
+		}
+	}
+
+	/**
+	 * In names like tetra-O-acetyl-L-arabinonic acid the absence of numeric locants indicates that all hydroxy groups are substituted
+	 * Hence if the multiplier matches the number of hydroxy groups the oxygen locants are assigned to these, rather than to the acid or the glycosidic oxygen
+	 * @param subOrRoot
+	 * @param carbohydrate
+	 * @param suffixFragments
+	 */
+	private void assignOxygenLocantsIfAllHydroxysOfCarbohydrateAreSubstituted(Element subOrRoot, Fragment carbohydrate, List<Fragment> suffixFragments) {
+		List<Atom> atoms = new ArrayList<>(carbohydrate.getAtomList());
+		Set<Atom> functionalAtoms = new HashSet<>();
+		List<Fragment> fragments = new ArrayList<>(suffixFragments);
+		fragments.add(carbohydrate);
+		for (Fragment suffixFragment : suffixFragments) {
+			atoms.addAll(suffixFragment.getAtomList());
+		}
+		for (Fragment fragment : fragments) {
+			for (int i = 0; i < fragment.getFunctionalAtomCount(); i++) {
+				functionalAtoms.add(fragment.getFunctionalAtom(i).getAtom());
+			}
+		}
+		boolean isGlycoside = !OpsinTools.getChildElementsWithTagNameAndAttribute(subOrRoot, SUFFIX_EL, VALUE_ATR, "glycoside").isEmpty();
+		List<Atom> hydroxys = new ArrayList<>();
+		for (Atom atom : atoms) {
+			if (isGlycoside && atom.getBondCount() == 1 && Boolean.TRUE.equals(atom.getAtomNeighbours().get(0).getProperty(Atom.ISANOMERIC))) {
+				continue;
+			}
+			if (atom.getElement() == ChemEl.O && atom.getCharge() == 0 && atom.getBondCount() == 1 && atom.getIncomingValency() == 1
+					&& atom.getOutValency() == 0 && !functionalAtoms.contains(atom) && !hasDoubleBondedOxygen(atom.getAtomNeighbours().get(0))) {
+				hydroxys.add(atom);
+			}
+		}
+		StringBuilder unlocantedOxygens = new StringBuilder("O");
+		for (int i = 1; i < hydroxys.size(); i++) {
+			unlocantedOxygens.append(",O").append(StringTools.multiplyString("'", i));
+		}
+		if (hydroxys.size() < 3) {
+			return;
+		}
+		for (Element el = OpsinTools.getPreviousSibling(subOrRoot); el != null; el = OpsinTools.getPreviousSibling(el)) {
+			for (Element locant : el.getChildElements(LOCANT_EL)) {
+				if (locant.getValue().equals(unlocantedOxygens.toString())) {
+					for (Atom atom : atoms) {
+						if (atom.getElement() == ChemEl.O) {
+							atom.removeElementSymbolLocants();
+						}
+					}
+					for (int i = 0; i < hydroxys.size(); i++) {
+						hydroxys.get(i).addLocant("O" + StringTools.multiplyString("'", i));
+					}
+					return;
+				}
+			}
+		}
 	}
 
 
