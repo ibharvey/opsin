@@ -125,7 +125,7 @@ class HeteroatomRingBuilder {
 	/**
 	 * Reads the subset of SMILES used for skeletons: carbon atoms, branches, ring closures and dots
 	 */
-	private static List<List<Integer>> getNeighbours(String skeletonSmiles) {
+	private static List<List<Integer>> getNeighbours(String skeletonSmiles) throws ComponentGenerationException {
 		List<List<Integer>> neighbours = new ArrayList<>();
 		Map<Integer, Integer> ringOpenings = new HashMap<>();
 		Deque<Integer> branchPoints = new ArrayDeque<>();
@@ -144,6 +144,9 @@ class HeteroatomRingBuilder {
 				branchPoints.push(previous);
 			}
 			else if (ch == ')') {
+				if (branchPoints.isEmpty()) {
+					throw new ComponentGenerationException("Malformed ring system descriptor");
+				}
 				previous = branchPoints.pop();
 			}
 			else if (ch == '.') {
