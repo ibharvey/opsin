@@ -31,3 +31,6 @@ dibromine	InChI=1S/Br2/c1-2
 diiodine	InChI=1S/I2/c1-2
 molecular iodine	InChI=1S/I2/c1-2
 oganesson	InChI=1S/Og
+diarsonic acid	InChI=1S/As2H4O5/c3-1(4)7-2(5)6/h1-2H,(H,3,4)(H,5,6)
+hypodistibonic acid	InChI=1S/2H2O.2O.2Sb.2H/h2*1H2;;;;;;/q;;;;2*+1;;/p-2
+1,2-diphenylhypodiarsonic acid	InChI=1S/C12H12As2O4/c15-13(16,11-7-3-1-4-8-11)14(17,18)12-9-5-2-6-10-12/h1-10H,(H,15,16)(H,17,18)
