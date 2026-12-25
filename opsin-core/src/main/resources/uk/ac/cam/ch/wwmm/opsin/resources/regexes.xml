@@ -196,7 +196,7 @@ does not define a CFG.
 	<regex name="%dlStereochemistryPrefix%" value="(%notPrecededByLetter%%dlStereochemistry%(%hyphen%?%lightRotation%|%hyphen%))"/>
 	<regex name="%ezStereoList%" value="((%locant%|%notPrecededByLetter%)%unbrackettedEZ%(%comma%%locant%?%unbrackettedEZ%)*)"/>
 	<regex name="%rStereoList%" value="((%locant%|%notPrecededByLetter%)%unbrackettedR%(%comma%%locant%?%unbrackettedR%)*)"/>
-	<regex name="%stereochemistry%" value="(%stereochemistryBracket%|%locant%?%unbrackettedCisTransEndoExoSynAnti%(%comma%%locant%?%unbrackettedCisTransEndoExoSynAnti%)*%hyphen%?|(%ezStereoList%|%rStereoList%)%hyphen%|%lightRotation%|%alphaBetaStereochemLocant%)"/>
+	<regex name="%stereochemistry%" value="(%stereochemistryBracket%|%locant%?%unbrackettedCisTransEndoExoSynAnti%(%comma%%locant%?%unbrackettedCisTransEndoExoSynAnti%)*%hyphen%?|(%ezStereoList%|%rStereoList%)%hyphen%|%lightRotation%|%alphaBetaStereochemLocant%|%dlStereochemistryPrefix%%carbohydrateConfigurationalPrefix%%hyphen%?)"/><!--the last of these is for chains not named as carbohydrates e.g. D-arabino-1,2,3,4-tetrahydroxybutyl-->
 	<regex name="%optLocantGroupNoOMP%" value="(%hyphen%?%locant%?)"/>
 	<regex name="%optLocantGroup%" value="(%hyphen%?(%locant%|%orthoMetaPara%)?)"/>
 	<regex name="%locantGroup%" value="(%hyphen%?(%locant%|%orthoMetaPara%))"/>

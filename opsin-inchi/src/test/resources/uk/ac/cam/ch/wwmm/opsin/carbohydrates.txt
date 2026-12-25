@@ -112,7 +112,7 @@ D-arabino-Hexos-2-ulose bis(phenylhydrazone)	InChI=1S/C18H22N4O4/c23-12-16(24)18
 #D-arabino-hex-2-ulose phenylosazone	InChI=1S/C18H22N4O4/c23-12-16(24)18(26)17(25)15(22-21-14-9-5-2-6-10-14)11-19-20-13-7-3-1-4-8-13/h1-11,16-18,20-21,23-26H,12H2/t16-,17-,18-/m1/s1
 #D-arabino-Hexos-2-ulose phenylosotriazole	InChI=1S/C12H15N3O4/c16-7-10(17)12(19)11(18)9-6-13-15(14-9)8-4-2-1-3-5-8/h1-6,10-12,16-19H,7H2/t10-,11-,12-/m1/s1
 (1R)-1-(2-phenyl-2H-1,2,3-triazol-4-yl)-D-erythritol	InChI=1S/C12H15N3O4/c16-7-10(17)12(19)11(18)9-6-13-15(14-9)8-4-2-1-3-5-8/h1-6,10-12,16-19H,7H2/t10-,11-,12-/m1/s1
-#2-phenyl-4-(D-arabino-1,2,3,4-tetrahydroxybutyl)-2H-1,2,3-triazole	InChI=1S/C12H15N3O4/c16-7-10(17)12(19)11(18)9-6-13-15(14-9)8-4-2-1-3-5-8/h1-6,10-12,16-19H,7H2/t10-,11-,12-/m1/s1
+2-phenyl-4-(D-arabino-1,2,3,4-tetrahydroxybutyl)-2H-1,2,3-triazole	InChI=1S/C12H15N3O4/c16-7-10(17)12(19)11(18)9-6-13-15(14-9)8-4-2-1-3-5-8/h1-6,10-12,16-19H,7H2/t10-,11-,12-/m1/s1
 1,5-Anhydro-2-deoxy-D-arabino-hex-1-enitol	InChI=1S/C6H10O4/c7-3-5-6(9)4(8)1-2-10-5/h1-2,4-9H,3H2/t4-,5-,6+/m1/s1
 D-glucal	InChI=1S/C6H10O4/c7-3-5-6(9)4(8)1-2-10-5/h1-2,4-9H,3H2/t4-,5-,6+/m1/s1
 Methyl 2-deoxy-D-threo-pent-1-enofuranoside	InChI=1S/C6H10O4/c1-9-6-2-4(8)5(3-7)10-6/h2,4-5,7-8H,3H2,1H3/t4-,5-/m1/s1
@@ -166,13 +166,13 @@ D-apio-alpha-D-furanose	InChI=1S/C5H10O5/c6-1-5(9)2-10-4(8)3(5)7/h3-4,6-9H,1-2H2
 3-Deoxy-3,3-dimethyl-D-ribo-hexose	InChI=1S/C8H16O5/c1-8(2,6(12)4-10)7(13)5(11)3-9/h4-7,9,11-13H,3H2,1-2H3/t5-,6+,7-/m1/s1
 4-C-(Hydroxymethyl)-D-erythro-pentose	InChI=1S/C6H12O6/c7-1-4(10)5(11)6(12,2-8)3-9/h1,4-5,8-12H,2-3H2/t4-,5-/m0/s1
 3-Deoxy-3-[(1R,2S)-1,2-dihydroxy-3-oxopropyl]-D-glycero-D-altro-heptopyranose	InChI=1S/C10H18O9/c11-1-3(13)6(15)5-7(16)9(4(14)2-12)19-10(18)8(5)17/h1,3-10,12-18H,2H2/t3-,4-,5-,6+,7+,8+,9-,10?/m1/s1
-#3-deoxy-3-(D-threo-1,2-dihydroxy-3-oxopropyl)-D-glycero-D-altro-heptopyranose	InChI=1S/C10H18O9/c11-1-3(13)6(15)5-7(16)9(4(14)2-12)19-10(18)8(5)17/h1,3-10,12-18H,2H2/t3-,4-,5-,6+,7+,8+,9-,10?/m1/s1
-#4-Deoxy-4-(L-ribo-1,2,3,4-tetrahydroxybutyl)-D-altro-hexodialdose
+3-deoxy-3-(D-threo-1,2-dihydroxy-3-oxopropyl)-D-glycero-D-altro-heptopyranose	InChI=1S/C10H18O9/c11-1-3(13)6(15)5-7(16)9(4(14)2-12)19-10(18)8(5)17/h1,3-10,12-18H,2H2/t3-,4-,5-,6+,7+,8+,9-,10?/m1/s1
+4-Deoxy-4-(L-ribo-1,2,3,4-tetrahydroxybutyl)-D-altro-hexodialdose	InChI=1S/C10H18O9/c11-1-4(14)7(8(17)5(15)2-12)10(19)9(18)6(16)3-13/h1-2,4-10,13-19H,3H2/t4-,5-,6+,7-,8+,9+,10-/m1/s1
 4-Deoxy-4-[(1R,2R)-1,2-dihydroxy-3-oxopropyl]-D-altro-heptulo-2,5-furanose	InChI=1S/C10H18O9/c11-1-4(14)7(16)6-8(5(15)2-12)19-10(18,3-13)9(6)17/h1,4-9,12-18H,2-3H2/t4-,5+,6+,7-,8+,9-,10?/m0/s1
 #4-deoxy-4-(D-erythro-1,2-dihydroxy-3-oxopropyl)-D-allo-heptulo-2,5-furanose	InChI=1S/C10H18O9/c11-1-4(14)7(16)6-8(5(15)2-12)19-10(18,3-13)9(6)17/h1,4-9,12-18H,2-3H2/t4-,5+,6+,7-,8+,9-,10?/m0/s1
 4-Deoxy-4-[(1R,2S)-1,2,3-trihydroxypropyl]-L-talo-heptos-6-ulose	InChI=1S/C10H18O9/c11-1-4(14)8(17)7(9(18)5(15)2-12)10(19)6(16)3-13/h1,4-5,7-10,12-15,17-19H,2-3H2/t4-,5-,7+,8-,9-,10-/m0/s1
-#4-deoxy-4-(L-erythro-1,2,3-trihydroxypropyl)-L-talo-heptos-6-ulose	InChI=1S/C10H18O9/c11-1-4(14)8(17)7(9(18)5(15)2-12)10(19)6(16)3-13/h1,4-5,7-10,12-15,17-19H,2-3H2/t4-,5-,7+,8-,9-,10-/m0/s1
-#4,6-Dideoxy-3-C-(D-glycero-1-hydroxyethyl)-D-ribo-hexose
+4-deoxy-4-(L-erythro-1,2,3-trihydroxypropyl)-L-talo-heptos-6-ulose	InChI=1S/C10H18O9/c11-1-4(14)8(17)7(9(18)5(15)2-12)10(19)6(16)3-13/h1,4-5,7-10,12-15,17-19H,2-3H2/t4-,5-,7+,8-,9-,10-/m0/s1
+4,6-Dideoxy-3-C-(D-glycero-1-hydroxyethyl)-D-ribo-hexose	InChI=1S/C8H16O5/c1-5(10)3-8(13,6(2)11)7(12)4-9/h4-7,10-13H,3H2,1-2H3/t5-,6-,7+,8+/m1/s1
 3,4-Dideoxy-3-[3-hydroxy-2-(hydroxymethyl)propyl]-4-C-methyl-L-mannose	InChI=1S/C11H22O6/c1-7(10(16)5-14)9(11(17)6-15)2-8(3-12)4-13/h6-14,16-17H,2-5H2,1H3/t7-,9-,10+,11+/m1/s1
 D-glycero-D-galacto-Heptitol	InChI=1S/C7H16O7/c8-1-3(10)5(12)7(14)6(13)4(11)2-9/h3-14H,1-2H2/t3-,4+,5-,6-,7+/m1/s1
 D-erythro-L-galacto-Octitol	InChI=1S/C8H18O8/c9-1-3(11)5(13)7(15)8(16)6(14)4(12)2-10/h3-16H,1-2H2/t3-,4-,5-,6+,7+,8+/m1/s1

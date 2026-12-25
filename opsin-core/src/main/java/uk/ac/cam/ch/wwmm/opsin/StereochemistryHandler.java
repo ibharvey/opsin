@@ -457,7 +457,8 @@ class StereochemistryHandler {
 			Element nextGroup = OpsinTools.getNextSibling(carbohydrateStereoChemistryEl, GROUP_EL);
 			if (nextGroup ==null || (!SYSTEMATICCARBOHYDRATESTEMALDOSE_SUBTYPE_VAL.equals(nextGroup.getAttributeValue(SUBTYPE_ATR)) &&
 					!SYSTEMATICCARBOHYDRATESTEMKETOSE_SUBTYPE_VAL.equals(nextGroup.getAttributeValue(SUBTYPE_ATR)))){
-				throw new RuntimeException("OPSIN bug: Could not find carbohydrate chain stem to apply stereochemistry to");
+				assignConfigurationalPrefixToPolyhydroxyalkyl(carbohydrateStereoChemistryEl);
+				continue;
 			}
 			if (groupToStereochemEls.get(nextGroup)==null){
 				groupToStereochemEls.put(nextGroup, new ArrayList<>());
@@ -1635,6 +1636,91 @@ class StereochemistryHandler {
 			}
 			notExplicitlyDefinedStereoCentreMap.remove(stereoAtom);
 		}
+	}
+	
+	/**
+	 * Applies a configurational prefix to a chain that is not named as a carbohydrate (2-Carb-16.4.1) e.g. D-arabino-1,2,3,4-tetrahydroxybutyl
+	 * In the Fischer projection the atom the chain is attached to is at the top.
+	 * @param stereoChemistryEl
+	 * @throws StructureBuildingException
+	 */
+	private void assignConfigurationalPrefixToPolyhydroxyalkyl(Element stereoChemistryEl) throws StructureBuildingException {
+		String unsupportedMessage = "Unable to apply " + stereoChemistryEl.getValue() + " as it does not precede a polyhydroxyalkyl substituent";
+		Element chainEl = stereoChemistryEl.getParent().getName().equals(BRACKET_EL) ? stereoChemistryEl : stereoChemistryEl.getParent();
+		do {//the chain is the last substituent in the same bracket
+			if (chainEl.getName().equals(BRACKET_EL)) {
+				chainEl = chainEl.getChild(0);
+			}
+			for (Element next = OpsinTools.getNextSibling(chainEl); next != null; next = OpsinTools.getNextSibling(next)) {
+				if (!next.getName().equals(HYPHEN_EL)) {
+					chainEl = next;
+				}
+			}
+		} while (chainEl.getName().equals(BRACKET_EL));
+		Element group = chainEl.getName().equals(SUBSTITUENT_EL) ? chainEl.getFirstChildElement(GROUP_EL) : null;
+		if (group == null || !ALKANESTEM_SUBTYPE_VAL.equals(group.getAttributeValue(SUBTYPE_ATR))) {
+			throw new StructureBuildingException(unsupportedMessage);
+		}
+		Fragment chain = group.getFrag();
+		Set<Atom> substituentAtoms = new HashSet<>();//includes substituents of the chain
+		for (Element groupInSubstituent : OpsinTools.getDescendantElementsWithTagName(chainEl.getParent(), GROUP_EL)) {
+			substituentAtoms.addAll(groupInSubstituent.getFrag().getAtomList());
+		}
+		List<Atom> stereoCentres = new ArrayList<>();
+		for (int i = 1; i <= chain.getChainLength(); i++) {
+			Atom atom = chain.getAtomByLocantOrThrow(String.valueOf(i));
+			if (notExplicitlyDefinedStereoCentreMap.containsKey(atom)) {
+				stereoCentres.add(atom);
+			}
+		}
+		String[] configurations = stereoChemistryEl.getAttributeValue(VALUE_ATR).split("/");
+		if (stereoCentres.size() != configurations.length) {
+			throw new StructureBuildingException("Disagreement between number of stereocentres on chain: " + stereoCentres.size() + " and centres defined by configurational prefix: " + configurations.length);
+		}
+		for (int i = 0; i < configurations.length; i++) {
+			Atom stereoCentre = stereoCentres.get(i);
+			int locant = Integer.parseInt(stereoCentre.getFirstLocant());
+			Atom above = locant > 1 ? chain.getAtomByLocant(String.valueOf(locant - 1)) : null;
+			Atom below = chain.getAtomByLocant(String.valueOf(locant + 1));
+			Atom oxygen = null;
+			boolean unexpectedNeighbour = false;
+			for (Atom neighbour : stereoCentre.getAtomNeighbours()) {
+				if (neighbour == above || neighbour == below || neighbour.getElement() == ChemEl.H) {
+					continue;
+				}
+				if (locant == 1 && above == null && !substituentAtoms.contains(neighbour)) {
+					above = neighbour;
+				}
+				else if (oxygen == null && neighbour.getElement() == ChemEl.O && substituentAtoms.contains(neighbour)) {
+					oxygen = neighbour;
+				}
+				else {
+					unexpectedNeighbour = true;
+				}
+			}
+			if (above == null || below == null || oxygen == null || unexpectedNeighbour) {
+				throw new StructureBuildingException(unsupportedMessage);
+			}
+			Atom hydrogen = null;
+			for (Atom neighbour : stereoCentre.getAtomNeighbours()) {
+				if (neighbour.getElement() == ChemEl.H) {
+					hydrogen = neighbour;
+				}
+			}
+			//if the oxygen is on the right: the hydrogen, oxygen and atom below are anticlockwise when viewed from the atom above
+			Atom[] atomRefs4 = new Atom[] {above, hydrogen != null ? hydrogen : AtomParity.hydrogen, oxygen, below};
+			if (configurations[i].equals("r")) {
+				stereoCentre.setAtomParity(atomRefs4, -1);
+			}
+			else if (configurations[i].equals("l")) {
+				stereoCentre.setAtomParity(atomRefs4, 1);
+			}
+			else {
+				throw new StructureBuildingException("D or L is required to apply: " + stereoChemistryEl.getValue());
+			}
+			notExplicitlyDefinedStereoCentreMap.remove(stereoCentre);
+		}
+		stereoChemistryEl.detach();
 	}
 	
 	private void assignDlStereochem(Element stereoChemistryEl) throws StructureBuildingException {
