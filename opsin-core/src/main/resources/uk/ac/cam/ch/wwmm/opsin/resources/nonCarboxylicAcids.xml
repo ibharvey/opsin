@@ -218,7 +218,7 @@ This attribute is required for multi-centre acids. Acids containing OH not direc
 		<token value="IO" functionalIDs="2">hypoiodous|hypoiodousacid|hypoiodous acid</token>
 		<token value="I(=O)(=O)(=O)O" functionalIDs="5">metaperiodic|metaperiodicacid|metaperiodic acid</token>
 		<token value="[N+](=O)(O)[O-]" functionalIDs="3">nitric|nitricacid|nitric acid</token>
-		<token value="N(=O)O" functionalIDs="3">nitrous|nitrousacid|nitrous acid</token>
+		<token value="N(=O)O" functionalIDs="3">nitrous|nitrousacid|nitrous acid|nitrous o-acid</token>
 		<token value="I(=O)(O)(O)(O)(O)O" functionalIDs="3,4,5,6,7">orthoperiodic|orthoperiodicacid|orthoperiodic acid|ortho-periodic acid</token>
 		<token value="[Si](O)(O)(O)O" functionalIDs="2,3,4,5">silicic|silicicacid|silicic acid|orthosilicic|orthosilicicacid|orthosilicic acid|ortho-silicic acid</token>
 		<token value="Br(=O)(=O)(=O)O" functionalIDs="5">perbromic|perbromicacid|perbromic acid</token>

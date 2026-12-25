@@ -24,3 +24,4 @@ carbamotelluroic Te-acid	=O TeH
 cyclohexanecarboselenothioic Se-acid	=S SeH
 hexaneselenothioic S-acid	=Se SH
 Se-methyl ethaneselenothioate	=S
+thionitrous O-acid	=S OH
