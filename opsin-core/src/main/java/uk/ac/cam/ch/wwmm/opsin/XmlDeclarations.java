@@ -284,6 +284,9 @@ class XmlDeclarations {
 	/** Used as a fudge for some hydrogen esters e.g. dihydrogenphosphate*/
 	static final String NUMBEROFFUNCTIONALATOMSTOREMOVE_ATR = "numberOfFunctionalAtomsToRemove";
 
+	/**The mass number of the hydrogen that a hydro prefix adds e.g. 2 for (2H)hydro*/
+	static final String ISOTOPE_ATR = "isotope";
+
 	/**Indicates that an element has been multiplied. Prevents badly assigning indirect locants*/
 	static final String MULTIPLIED_ATR = "multiplied";
 

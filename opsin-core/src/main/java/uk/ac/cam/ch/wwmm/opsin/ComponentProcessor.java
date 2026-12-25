@@ -2158,6 +2158,10 @@ class ComponentProcessor {
 				}
 			}
 			Element featureToMultiply = OpsinTools.getNextSibling(multiplier);
+			List<Element> isotopeSpecifications = getIsotopeSpecificationsBeforeSuffix(featureToMultiply);
+			for (int i = 0; i < isotopeSpecifications.size(); i++) {
+				featureToMultiply = OpsinTools.getNextSibling(featureToMultiply);
+			}
 			String nextName = featureToMultiply.getName();
 			if(nextName.equals(UNSATURATOR_EL) ||
 					nextName.equals(SUFFIX_EL) ||
@@ -2174,6 +2178,9 @@ class ComponentProcessor {
 						newElement.addAttribute(new Attribute(LOCANT_ATR, locants[i]));
 					}
 					OpsinTools.insertAfter(featureToMultiply, newElement);
+					for (Element isotopeSpecification : isotopeSpecifications) {//e.g. di[(13C)carboxylic acid]
+						OpsinTools.insertBefore(newElement, isotopeSpecification.copy());
+					}
 				}
 				multiplier.detach();
 				if (locants !=null && locants.length==mvalue){
@@ -2182,6 +2189,25 @@ class ComponentProcessor {
 				}
 			}
 		}
+	}
+
+
+	/**
+	 * If the given element is the first of one or more isotope specifications that modify a suffix returns these isotope specifications,
+	 * otherwise returns an empty list
+	 * @param el
+	 * @return
+	 */
+	private static List<Element> getIsotopeSpecificationsBeforeSuffix(Element el) {
+		List<Element> isotopeSpecifications = new ArrayList<>();
+		while (el != null && el.getName().equals(ISOTOPESPECIFICATION_EL)) {
+			isotopeSpecifications.add(el);
+			el = OpsinTools.getNextSibling(el);
+		}
+		if (el == null || !el.getName().equals(SUFFIX_EL)) {
+			isotopeSpecifications.clear();
+		}
+		return isotopeSpecifications;
 	}
 
 
@@ -2388,7 +2414,7 @@ class ComponentProcessor {
 			Element referent = OpsinTools.getNextSibling(locant);
 			if (referent != null && locantValues.length == 1){
 				String refName = referent.getName();
-				if (refName.equals(ISOTOPESPECIFICATION_EL)) {
+				while (refName.equals(ISOTOPESPECIFICATION_EL)) {
 					referent = OpsinTools.getNextSibling(referent);
 					if (referent == null) {
 						return;

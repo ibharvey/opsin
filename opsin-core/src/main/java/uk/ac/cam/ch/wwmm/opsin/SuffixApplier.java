@@ -123,7 +123,7 @@ class SuffixApplier {
 					if (BOUGHTONSYSTEM_TYPE_VAL.equals(boughtonIsotopeSpecification.getAttributeValue(TYPE_ATR))) {
 						applyIsotopeToSuffix(suffix.getFrag(), boughtonIsotopeSpecification, false);
 					}
-					else {
+					else if (OpsinTools.getNextSibling(suffix, SUFFIX_EL) == null) {//otherwise applies to the next suffix e.g. di[(13C)carboxylic acid]
 						throw new RuntimeException("Unexpected isotope specification after suffix");
 					}
 				}
@@ -131,6 +131,7 @@ class SuffixApplier {
 				while (iupacIsotopeSpecification != null && iupacIsotopeSpecification.getName().equals(ISOTOPESPECIFICATION_EL) &&
 							IUPACSYSTEM_TYPE_VAL.equals(iupacIsotopeSpecification.getAttributeValue(TYPE_ATR))) {
 					Element next = OpsinTools.getPreviousSibling(iupacIsotopeSpecification);
+					checkIsotopeIsNotAddedHydrogen(group, suffix, iupacIsotopeSpecification);
 					applyIsotopeToSuffix(suffix.getFrag(), iupacIsotopeSpecification, true);
 					iupacIsotopeSpecification = next;
 				}
@@ -321,6 +322,28 @@ class SuffixApplier {
 		}
 	}
 	
+	/**
+	 * A suffix that is doubly bonded to a mancude ring requires added hydrogen, hence the (2H) in e.g. isoquinolin-1-(2H)imine
+	 * is far more likely to be added hydrogen than an isotopic modification
+	 * @param group
+	 * @param suffix
+	 * @param isotopeSpecification
+	 * @throws StructureBuildingException
+	 */
+	private static void checkIsotopeIsNotAddedHydrogen(Element group, Element suffix, Element isotopeSpecification) throws StructureBuildingException {
+		IsotopeSpecification isotopeSpec = IsotopeSpecificationParser.parseIsotopeSpecification(isotopeSpecification);
+		if (isotopeSpec.getChemEl() != ChemEl.H || isotopeSpec.getLocants() != null || isotopeSpec.isCountGiven() ||
+				suffix.getFrag().getFirstAtom().getIncomingValency() < 2 ||
+				!group.getParent().getChildElements(ADDEDHYDROGEN_EL).isEmpty()) {
+			return;
+		}
+		for (Atom atom : group.getFrag()) {
+			if (atom.hasSpareValency()) {
+				throw new StructureBuildingException("Unclear whether " + isotopeSpecification.getValue() + " is added hydrogen or an isotopic modification");
+			}
+		}
+	}
+
 	private void applyIsotopeToSuffix(Fragment frag, Element isotopeSpecification, boolean mustBeApplied) throws StructureBuildingException {
 		IsotopeSpecification isotopeSpec = IsotopeSpecificationParser.parseIsotopeSpecification(isotopeSpecification);
 		ChemEl chemEl = isotopeSpec.getChemEl();
@@ -343,6 +366,10 @@ class SuffixApplier {
 					else {
 						return;
 					}
+				}
+				if (!isotopeSpec.isCountGiven() && IUPACSYSTEM_TYPE_VAL.equals(isotopeSpecification.getAttributeValue(TYPE_ATR)) &&
+						StructureBuildingMethods.countSubstitutableHydrogens(atoms) > multiplier) {
+					throw new StructureBuildingException("The number of " + isotopeSpecification.getValue() + " must be stated as more than one hydrogen could be replaced");
 				}
 				if (AmbiguityChecker.isSubstitutionAmbiguous(parentAtomsToApplyTo, multiplier)) {
 					state.addIsAmbiguous("Position of hydrogen isotope on " + frag.getTokenEl().getValue());
@@ -682,6 +709,9 @@ class SuffixApplier {
 						ChemEl a2ChemEl = atomToSwapWith.getElement();
 						atomToSwapWith.setElement(atom.getElement());
 						atom.setElement(a2ChemEl);
+						Integer a2Isotope = atomToSwapWith.getIsotope();
+						atomToSwapWith.setIsotope(atom.getIsotope());
+						atom.setIsotope(a2Isotope);
 						ambiguouslyElementedAtoms.remove(atomToSwapWith);
 					}
 					ambiguouslyElementedAtoms.remove(atom);
@@ -709,9 +739,6 @@ class SuffixApplier {
 	}
 
 	List<SuffixRule> getSuffixRuleTags(String suffixTypeToUse, String suffixValue, String subgroupType) throws ComponentGenerationException {
-						Integer a2Isotope = atomToSwapWith.getIsotope();
-						atomToSwapWith.setIsotope(atom.getIsotope());
-						atom.setIsotope(a2Isotope);
 		return suffixRules.getSuffixRuleTags(suffixTypeToUse, suffixValue, subgroupType);
 	}
 }

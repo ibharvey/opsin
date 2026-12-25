@@ -612,6 +612,10 @@ class StructureBuildingMethods {
 						throw new StructureBuildingException("hydrogen addition at locant: " + locant +" was requested, but this atom is not unsaturated");
 					}
 				}
+				String isotope = hydrogen.getAttributeValue(ISOTOPE_ATR);
+				if (isotope != null) {//e.g. (2H)hydro
+					addHydrogenIsotope(state, a, Integer.parseInt(isotope));
+				}
 				hydrogenElements.remove(i);
 				hydrogen.detach();
 			}
@@ -937,6 +941,9 @@ class StructureBuildingMethods {
 		
 		int hydrogenElsCount = hydrogenElements.size();
 		for (Element hydrogenElement : hydrogenElements) {
+			if (hydrogenElement.getAttribute(ISOTOPE_ATR) != null) {
+				throw new StructureBuildingException("Locants are required for isotopically modified hydro prefixes");
+			}
 			if (hydrogenElement.getValue().equals("perhydro")) {
 				if (hydrogenElsCount != 1){
 					throw new StructureBuildingException("Unexpected indication of hydrogen when perhydro makes such indication redundnant");
@@ -1211,10 +1218,7 @@ class StructureBuildingMethods {
 			if(locants != null) {
 				if (chemEl == ChemEl.H) {
 					for (int j = 0; j < locants.length; j++) {
-						Atom atomWithHydrogenIsotope = frag.getAtomByLocantOrThrow(locants[j]);
-						Atom hydrogen = state.fragManager.createAtom(isotopeSpec.getChemEl(), frag);
-						hydrogen.setIsotope(isotope);
-						state.fragManager.createBond(atomWithHydrogenIsotope, hydrogen, 1);
+						addHydrogenIsotope(state, frag.getAtomByLocantOrThrow(locants[j]), isotope);
 					}
 				}
 				else {
@@ -1234,16 +1238,17 @@ class StructureBuildingMethods {
 					if (parentAtomsToApplyTo == null){
 						throw new StructureBuildingException("Failed to find sufficient hydrogen atoms for unlocanted hydrogen isotope replacement");
 					}
+					if (!isotopeSpec.isCountGiven() && IUPACSYSTEM_TYPE_VAL.equals(isotopeSpecification.getAttributeValue(TYPE_ATR)) &&
+							countSubstitutableHydrogens(frag.getAtomList()) > multiplier) {
+						throw new StructureBuildingException("The number of " + isotopeSpecification.getValue() + " must be stated as more than one hydrogen could be replaced");
+					}
 					if (AmbiguityChecker.isSubstitutionAmbiguous(parentAtomsToApplyTo, multiplier)) {
 						if (!casIsotopeAmbiguitySpecialCase(frag, parentAtomsToApplyTo, multiplier)) {
 							state.addIsAmbiguous("Position of hydrogen isotope on " + frag.getTokenEl().getValue());
 						}
 					}
 					for (int j = 0; j < multiplier; j++) {
-						Atom atomWithHydrogenIsotope = parentAtomsToApplyTo.get(j);
-						Atom hydrogen = state.fragManager.createAtom(isotopeSpec.getChemEl(), frag);
-						hydrogen.setIsotope(isotope);
-						state.fragManager.createBond(atomWithHydrogenIsotope, hydrogen, 1);
+						addHydrogenIsotope(state, parentAtomsToApplyTo.get(j), isotope);
 					}
 				}
 				else {
@@ -1266,6 +1271,20 @@ class StructureBuildingMethods {
 			}
 			isotopeSpecification.detach();
 		}
+	}
+
+	static int countSubstitutableHydrogens(List<Atom> atoms) {
+		int hydrogens = 0;
+		for (Atom atom : atoms) {
+			hydrogens += calculateSubstitutableHydrogenAtoms(atom);
+		}
+		return hydrogens;
+	}
+
+	private static void addHydrogenIsotope(BuildState state, Atom atom, int isotope) {
+		Atom hydrogen = state.fragManager.createAtom(ChemEl.H, atom.getFrag());
+		hydrogen.setIsotope(isotope);
+		state.fragManager.createBond(atom, hydrogen, 1);
 	}
 
 	private static boolean casIsotopeAmbiguitySpecialCase(Fragment frag, List<Atom> parentAtomsToApplyTo, int multiplier) throws StructureBuildingException {

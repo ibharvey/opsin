@@ -13,12 +13,14 @@ class IsotopeSpecificationParser {
 		private final int isotope;
 		private final int multiplier;
 		private final String[] locants;
+		private final boolean countGiven;
 		
-		IsotopeSpecification(ChemEl chemEl, int isotope, int multiplier, String[] locants) {
+		IsotopeSpecification(ChemEl chemEl, int isotope, int multiplier, String[] locants, boolean countGiven) {
 			this.chemEl = chemEl;
 			this.isotope = isotope;
 			this.multiplier = multiplier;
 			this.locants = locants;
+			this.countGiven = countGiven;
 		}
 
 		ChemEl getChemEl() {
@@ -35,6 +37,14 @@ class IsotopeSpecificationParser {
 
 		String[] getLocants() {
 			return locants;
+		}
+
+		/**
+		 * Was the number of nuclides explicitly stated e.g. true for 2H1, false for 2H
+		 * @return
+		 */
+		boolean isCountGiven() {
+			return countGiven;
 		}
 	}
 	
@@ -88,7 +98,7 @@ class IsotopeSpecificationParser {
 				locants[i] = OpsinTools.fixLocantCapitalisation(locants[i]);
 			}
 		}
-		return new IsotopeSpecification(chemEl, isotope, multiplier, locants);
+		return new IsotopeSpecification(chemEl, isotope, multiplier, locants, multiplierStr != null);
 	}
 	
 	private static IsotopeSpecification processIupacIsotope(Element isotopeSpecification) throws StructureBuildingException {
@@ -121,6 +131,6 @@ class IsotopeSpecificationParser {
 				locants[i] = OpsinTools.fixLocantCapitalisation(locants[i]);
 			}
 		}
-		return new IsotopeSpecification(chemEl, isotope, multiplier, locants);
+		return new IsotopeSpecification(chemEl, isotope, multiplier, locants, multiplierStr != null);
 	}
 }

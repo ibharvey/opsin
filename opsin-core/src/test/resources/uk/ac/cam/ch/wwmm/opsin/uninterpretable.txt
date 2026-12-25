@@ -87,3 +87,9 @@ pentane(dithioamide) acid
 (3R,4p,5R)-4-(2-bromoethen-1-ylidene)heptane-3,5-dithiol
 (S)-methanesulfonylbenzene
 18O-methyl butanoate
+pyridin-2-(1H)imine
+naphthalen-1-(2H)-imine
+isoquinoline-1-(2H)carboxamide
+propan-1-(2H)amine
+di[(2H)hydro]naphthalene
+1,4-di[(2H2)hydro]pyridine

@@ -174,6 +174,8 @@ does not define a CFG.
 	<regex name="%acidSymbols%" value="ĉ"/>
 	<regex name="%acidWord%" value="Ċ"/>
 	<regex name="%aneWithHydrogenCount%" value="Ġ"/>
+	<regex name="%iupacHydrogenIsotopeWithoutCount%" value="Ŷ"/>
+	<regex name="%notInBracketsAfterLocant%" value="ŷ"/>
 
 <!-- composite regexes-->
 
@@ -194,6 +196,7 @@ does not define a CFG.
 	<regex name="%locantGroupNoStartingHyphen%" value="(%locant%|%orthoMetaPara%)"/><!--Substituents/mainGroups may not start with a hyphen (otherwise it is ambiguous as to where to break up the name so this is used for prefixes-->
 	<regex name="%bracketedLocant%" value="(%optionalOpenBracket%%locantThatNeedsBrackets%%optionalCloseBracket%%hyphen%?)"/>
 	<regex name="%bracketedIupacIsotope%" value ="(%optionalOpenBracket%%iupacIsotope%(%comma%%iupacIsotope%)*%optionalCloseBracket%%hyphen%?)"/><!--These brackets are actually compulsory but we don't want them in the parse tree-->
+	<regex name="%bracketedIupacIsotopeCountOptional%" value ="(%optionalOpenBracket%(%iupacIsotope%|%notInBracketsAfterLocant%%iupacHydrogenIsotopeWithoutCount%)(%comma%(%iupacIsotope%|%iupacHydrogenIsotopeWithoutCount%))*%optionalCloseBracket%)"/><!--As above but allows (2H) and does not allow a trailing hyphen, as 1-(2H)- is probably an added hydrogen-->
 	<regex name="%infixReplacement%" value ="(%multiplier%?%replacementInfix%(%o%?%multiplier%?%replacementInfix%)*%o%?)"/>
 	<regex name="%infixedInlineSuffix%" value="(%o%?%infixReplacement%%infixableInlineSuffix%|%structuralOpenBracket%%infixReplacement%%infixableInlineSuffix%%structuralCloseBracket%)"/>
 	<regex name="%infixedPrefixedInlineSuffix%" value ="(%suffixPrefix%%infixReplacement%%inlineSuffixAllowingPrefixes%|%optionalOpenBracket%%suffixPrefix%%infixReplacement%%inlineSuffixAllowingPrefixes%%optionalCloseBracket%)" />
@@ -210,7 +213,7 @@ does not define a CFG.
 	<regex name="%unsaturationBlock%" value="((%hyphen%?%ane%|%unsaturation%)%unsaturation%*)"/>
 	<regex name="%heteroReplacement%" value="((%locantGroupNoStartingHyphen%?%multiplierNotGroup%|(%locant%?|%lambdaConvention%)%multiplierNotGroup%?)%heteroAtom%%hyphen%?)"/>
 	<regex name="%detachableHeteroReplacement%" value="((%locant%|%lambdaConvention%)%multiplierNotGroup%?%heteroAtom%%hyphen%?)"/>
-	<regex name="%hydroGroup%" value="((%locant%?%multiplier%%hydro%|%perhydro%)%hyphen%?)"/><!--can be considered detachable or non detachable-->
+	<regex name="%hydroGroup%" value="((%locant%?%multiplier%(%hydro%|%optionalOpenBracket%%bracketedIupacIsotopeCountOptional%%hydro%%optionalCloseBracket%)|%perhydro%)%hyphen%?)"/><!--can be considered detachable or non detachable-->
 	<regex name="%subtractivePrefixGroup%" value="(%locant%?%multiplier%?%subtractivePrefix%%hyphen%?)"/>
 	<regex name="%suffixes%" value="(%suffixesThatCanBeModifiedByAPrefix%|%nonAcidStemSuffix%|%acidStemSuffix%)"/>
 
@@ -236,7 +239,7 @@ does not define a CFG.
 
 	<regex name="%rootSuffixForAcidStem%" value= "(%acidStemSuffix%|%o%?%suffixesThatCanBeModifiedByAPrefix%|%cycleFormingSuffix%)" />
 	<regex name="%rootSuffix%" value= "(%nonAcidStemSuffix%|%rootSuffixForAcidStem%)" />
-	<regex name="%unlocantedSuffixGroup%" value="(%multiplier%?%bracketedIupacIsotope%?(%infixedSuffix%|%rootSuffix%|(%o%?%infixReplacement%)?(%suffixPrefix%%suffixesThatCanBeModifiedByAPrefix%|%infixedPrefixedSuffix%))|%multiplier%%optionalOpenBracket%%bracketedIupacIsotope%?(%rootSuffix%|%suffixPrefix%%suffixesThatCanBeModifiedByAPrefix%)%optionalCloseBracket%)"/>
+	<regex name="%unlocantedSuffixGroup%" value="(%multiplier%?(%bracketedIupacIsotope%|%bracketedIupacIsotopeCountOptional%)?(%infixedSuffix%|%rootSuffix%|(%o%?%infixReplacement%)?(%suffixPrefix%%suffixesThatCanBeModifiedByAPrefix%|%infixedPrefixedSuffix%))|%multiplier%%optionalOpenBracket%(%bracketedIupacIsotope%|%bracketedIupacIsotopeCountOptional%)?(%rootSuffix%|%suffixPrefix%%suffixesThatCanBeModifiedByAPrefix%)%optionalCloseBracket%|%multiplier%%optionalOpenBracket%(%bracketedIupacIsotope%|%bracketedIupacIsotopeCountOptional%)%infixReplacement%%suffixes%%optionalCloseBracket%)"/>
 	<regex name="%suffixGroup%" value="(%hyphen%?(%relativeCisTrans%|%locantGroupNoStartingHyphen%|%alphaBetaStereochemLocant%)?%unlocantedSuffixGroup%)"/>
 	<regex name="%locantedGroupAddingSuffixAllowedBeforeSuffix%" value="(%locantGroup%%multiplier%?%bracketedIupacIsotope%?(%groupAddingSuffixBeforeSuffix%|%groupAddingSuffixBeforeSuffixRequiresLocant%))"/>
 	<regex name="%rootEnding%" value="(%inlineChargeGroup%?(%boughtonIsotope%?%locantedGroupAddingSuffixAllowedBeforeSuffix%?%suffixGroup%)?)"/>
@@ -377,7 +380,7 @@ does not define a CFG.
 
 	<regex name="%allRingSubstituents%" value = "(%ringSubstituent%|((%ringAssembly%|%structuralOpenBracket%%ringAssembly%%structuralCloseBracket%)|%polycyclicSpiroGroup%)(%inlineEndings%|%conjunctiveSideChainInline%))"/>
 	<regex name="%allOtherSubstituents%" value = "(%simpleSubstituents%|%chainSubstituent%|%acidSubstituent%|(%groupStemAllowingInlineSuffixes%|%groupStemAllowingAllSuffixes%)%e%?%inlineEndings%)"/>
-	<regex name="%subsituentBody%" value= "((%ringNonDetachableFeatures%%allRingSubstituents%|%acyclicNonDetachableFeatures%%allOtherSubstituents%)%boughtonIsotope%?)"/>
+	<regex name="%subsituentBody%" value= "((%ringNonDetachableFeatures%%allRingSubstituents%|(%acyclicNonDetachableFeatures%|%bracketedIupacIsotopeCountOptional%)%allOtherSubstituents%)%boughtonIsotope%?)"/>
 	<regex name="%amineMeaningNitriloSubstituent%" value = "(%openBracket%*%multiplier%%openBracket%*%amineMeaningNitrilo%%closeBracket%*%interSubstituentHyphen%?)"/><!--needed to avoid "amine" being parsed as a substituent-->
 	<regex name="%substituent%" value= "((%detachableHeteroReplacement%*%locantOpenBracket%*%locantGroupNoStartingHyphen%?%stereochemistry%*(%relativeCisTrans%|%dlStereochemistryPrefix%?%locantGroupNoStartingHyphen%)?%multiplier%{0,2}(%subsituentBody%%closeBracket%*%interSubstituentHyphen%?|%hydroGroup%|%ringBridge%)|%amineMeaningNitriloSubstituent%)%endOfSubstituent%)"/>
 

@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import uk.ac.cam.ch.wwmm.opsin.IsotopeSpecificationParser.IsotopeSpecification;
+
 import static uk.ac.cam.ch.wwmm.opsin.XmlDeclarations.*;
 import static uk.ac.cam.ch.wwmm.opsin.OpsinTools.*;
 
@@ -121,6 +123,7 @@ class ComponentGenerator {
 			processInfixes(subOrRoot);
 			processSuffixPrefixes(subOrRoot);
 			processLambdaConvention(subOrRoot);
+			processIsotopesOnHydroPrefixes(subOrRoot);
 		}
 		List<Element> groups =  OpsinTools.getDescendantElementsWithTagName(parse, GROUP_EL);
 
@@ -346,6 +349,34 @@ class ComponentGenerator {
 				updatedLocantText.append(standardizeLocantVariants(sb.toString()));
 				el.setValue(updatedLocantText.toString());
 			}
+		}
+	}
+
+	/**
+	 * Converts the isotope specification in front of a hydro prefix, e.g. di[(2H)hydro], to an attribute on the hydro element
+	 * @param subOrRoot
+	 * @throws ComponentGenerationException
+	 */
+	private static void processIsotopesOnHydroPrefixes(Element subOrRoot) throws ComponentGenerationException {
+		for (Element hydro : subOrRoot.getChildElements(HYDRO_EL)) {
+			Element isotopeSpecification = OpsinTools.getPreviousSibling(hydro);
+			if (isotopeSpecification == null || !isotopeSpecification.getName().equals(ISOTOPESPECIFICATION_EL)) {
+				continue;
+			}
+			IsotopeSpecification isotopeSpec;
+			try {
+				isotopeSpec = IsotopeSpecificationParser.parseIsotopeSpecification(isotopeSpecification);
+			}
+			catch (StructureBuildingException e) {
+				throw new ComponentGenerationException(e.getMessage(), e);
+			}
+			Element beforeIsotope = OpsinTools.getPreviousSibling(isotopeSpecification);
+			if (isotopeSpec.getChemEl() != ChemEl.H || isotopeSpec.getMultiplier() != 1 || isotopeSpec.getLocants() != null ||
+					(beforeIsotope != null && beforeIsotope.getName().equals(ISOTOPESPECIFICATION_EL))) {
+				throw new ComponentGenerationException("A hydro prefix adds a single hydrogen so cannot be modified by: " + isotopeSpecification.getValue());
+			}
+			hydro.addAttribute(new Attribute(ISOTOPE_ATR, Integer.toString(isotopeSpec.getIsotope())));
+			isotopeSpecification.detach();
 		}
 	}
 
