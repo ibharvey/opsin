@@ -1,5 +1,6 @@
 package uk.ac.cam.ch.wwmm.opsin;
 
+import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -7,6 +8,7 @@ class IsotopeSpecificationParser {
 	
 	private static final Pattern matchBoughtonIsotope =Pattern.compile("(?:-([^,]+(?:,[^,]+)*))?-((\\d+)([A-Z][a-z]?)|d)(\\d+)?");
 	private static final Pattern matchIupacIsotope =Pattern.compile("(?:([^,]+(?:,[^,]+)*)-)?(\\d+)([A-Z][a-z]?)(\\d+)?");
+	private static final Pattern matchElementSymbolLocant =Pattern.compile("[A-Z][a-z]?'*\\d*'*");
 
 	static class IsotopeSpecification {
 		private final ChemEl chemEl;
@@ -87,7 +89,7 @@ class IsotopeSpecificationParser {
 		String locantsStr = m.group(1);
 		String[] locants = null;
 		if(locantsStr != null) {
-			locants = locantsStr.split(",");
+			locants = expandElementSymbolLocant(locantsStr.split(","), chemEl, multiplier);
 			if (multiplierStr == null) {
 				multiplier = locants.length;
 			}
@@ -120,7 +122,7 @@ class IsotopeSpecificationParser {
 		String locantsStr = m.group(1);
 		String[] locants = null;
 		if(locantsStr != null) {
-			locants = locantsStr.split(",");
+			locants = expandElementSymbolLocant(locantsStr.split(","), chemEl, multiplier);
 			if (multiplierStr == null) {
 				multiplier = locants.length;
 			}
@@ -132,5 +134,22 @@ class IsotopeSpecificationParser {
 			}
 		}
 		return new IsotopeSpecification(chemEl, isotope, multiplier, locants, multiplierStr != null);
+	}
+
+	/**
+	 * Hydrogens on the same heteroatom are indicated by one element symbol locant e.g. N-2H2 (P-82.2.5)
+	 * The locant is repeated to give one locant per hydrogen
+	 * @param locants
+	 * @param chemEl
+	 * @param multiplier
+	 * @return
+	 */
+	private static String[] expandElementSymbolLocant(String[] locants, ChemEl chemEl, int multiplier) {
+		if (chemEl == ChemEl.H && locants.length == 1 && multiplier > 1 && matchElementSymbolLocant.matcher(locants[0]).matches()) {
+			String[] expandedLocants = new String[multiplier];
+			Arrays.fill(expandedLocants, locants[0]);
+			return expandedLocants;
+		}
+		return locants;
 	}
 }

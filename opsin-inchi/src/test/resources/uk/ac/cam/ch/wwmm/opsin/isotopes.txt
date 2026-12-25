@@ -142,3 +142,5 @@ naphthalen-1(2H)-one	InChI=1S/C10H8O/c11-10-7-3-5-8-4-1-2-6-9(8)10/h1-6H,7H2
 1,2-di[(2H)hydro]naphthalene	InChI=1S/C10H10/c1-2-6-10-8-4-3-7-9(10)5-1/h1-3,5-7H,4,8H2/i4D,8D
 1,2-di[(2H)hydro](1,2-2H2)naphthalene	InChI=1S/C10H10/c1-2-6-10-8-4-3-7-9(10)5-1/h1-3,5-7H,4,8H2/i4D2,8D2
 1,2,3,4-tetra[(3H)hydro]naphthalene	InChI=1S/C10H12/c1-2-6-10-8-4-3-7-9(10)5-1/h1-2,5-6H,3-4,7-8H2/i3T,4T,7T,8T
+(N-2H2)propanamide	InChI=1S/C3H7NO/c1-2-3(4)5/h2H2,1H3,(H2,4,5)/i/hD2
+propanamide-N-d2	InChI=1S/C3H7NO/c1-2-3(4)5/h2H2,1H3,(H2,4,5)/i/hD2
