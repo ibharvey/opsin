@@ -1,8 +1,10 @@
 package uk.ac.cam.ch.wwmm.opsin;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -168,6 +170,9 @@ class StructureBuilder {
 			break;
 		case acetal:
 			buildAcetal(words);//e.g. propanal diethyl acetal
+			break;
+		case lactone:
+			buildLactone(words);//e.g. D-gluconic acid delta-lactone
 			break;
 		case potentialAlcoholEster:
 			//e.g. uridine 5'-(tetrahydrogen triphosphate)
@@ -1422,6 +1427,97 @@ class StructureBuilder {
 		theDiRadical.removeOutAtom(0);
 	}
 	
+
+	/**
+	 * Handles functional class names of lactones and lactams e.g. D-gluconic acid delta-lactone, homoserine lactone, 6-aminohexanoic acid lactam
+	 * The locant may be omitted if there is only one hydroxy (or amino) group that could be involved
+	 * @param words
+	 * @throws StructureBuildingException
+	 */
+	private void buildLactone(List<Element> words) throws StructureBuildingException {
+		Element acidWord = words.get(0);
+		Element lactoneWord = words.get(1);
+		resolveWordOrBracket(state, acidWord);
+		if (!OpsinTools.getDescendantElementsWithTagName(lactoneWord, MULTIPLIER_EL).isEmpty()) {
+			throw new StructureBuildingException("Multiplied lactone/lactam functional class terms are not supported");
+		}
+		ChemEl nucleophile = ChemEl.valueOf(OpsinTools.getDescendantElementsWithTagName(lactoneWord, FUNCTIONALGROUP_EL).get(0).getAttributeValue(VALUE_ATR));
+		List<Element> locantEls = OpsinTools.getDescendantElementsWithTagName(lactoneWord, LOCANT_EL);
+		String locant = locantEls.isEmpty() ? null : StringTools.removeDashIfPresent(locantEls.get(0).getValue());
+		BuildResults acidBr = new BuildResults(acidWord);
+		Atom acidHydroxy = null;
+		for (int i = 0; i < acidBr.getFunctionalAtomCount(); i++) {
+			Atom functionalAtom = acidBr.getFunctionalAtom(i);
+			Atom acidAtom = functionalAtom.getAtomNeighbours().get(0);
+			if (functionalAtom.getElement() == ChemEl.O && functionalAtom.getCharge() == 0 && functionalAtom.getBondCount() == 1
+					&& acidAtom.getElement() == ChemEl.C && acidAtom.getBondCount() == 3) {
+				if (acidHydroxy != null) {
+					throw new StructureBuildingException(lactoneWord.getValue() + " is ambiguous as there are multiple acid groups");
+				}
+				acidHydroxy = functionalAtom;
+			}
+		}
+		if (acidHydroxy == null) {
+			throw new StructureBuildingException("Unable to find the acid group required to form a " + lactoneWord.getValue());
+		}
+		Atom acidCarbon = acidHydroxy.getAtomNeighbours().get(0);
+		List<Atom> candidates = new ArrayList<>();
+		Map<Atom, Integer> atomToDistance = new HashMap<>();
+		atomToDistance.put(acidCarbon, 0);
+		Deque<Atom> toVisit = new ArrayDeque<>();
+		toVisit.add(acidCarbon);
+		while (!toVisit.isEmpty()) {
+			Atom atom = toVisit.removeFirst();
+			int distance = atomToDistance.get(atom);
+			for (Atom neighbour : atom.getAtomNeighbours()) {
+				if (atomToDistance.containsKey(neighbour)) {
+					continue;
+				}
+				atomToDistance.put(neighbour, distance + 1);
+				toVisit.add(neighbour);
+				if (atom != acidCarbon && atom.getElement() == ChemEl.C && neighbour.getElement() == nucleophile && neighbour.getCharge() == 0
+						&& neighbour.getIncomingValency() == 1 && neighbour.getOutValency() == 0 && !isAcylCarbon(atom)
+						&& isAppropriateRingClosurePosition(acidCarbon, atom, distance, locant)) {
+					candidates.add(neighbour);
+				}
+			}
+		}
+		if (candidates.size() != 1) {
+			throw new StructureBuildingException("Expected one group suitable to form a " + lactoneWord.getValue() + " but found: " + candidates.size());
+		}
+		FragmentTools.removeTerminalAtom(state, acidHydroxy);
+		state.fragManager.createBond(acidCarbon, candidates.get(0), 1);
+	}
+
+	private boolean isAcylCarbon(Atom atom) {
+		for (Bond bond : atom.getBonds()) {
+			if (bond.getOrder() == 2 && bond.getOtherAtom(atom).getElement() != ChemEl.C) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Would a lactone formed from a hydroxy on the given atom be consistent with the locant e.g. gamma or 1,4
+	 * If there is no locant the ring must have at least 5 members, as smaller rings are unlikely to be meant
+	 * @param acidCarbon
+	 * @param atom
+	 * @param distance bonds between the acidCarbon and atom
+	 * @param locant
+	 * @return
+	 */
+	private boolean isAppropriateRingClosurePosition(Atom acidCarbon, Atom atom, int distance, String locant) {
+		if (locant == null) {
+			return distance >= 3;
+		}
+		int greekPosition = Arrays.asList("alpha", "beta", "gamma", "delta", "epsilon", "zeta").indexOf(locant);
+		if (greekPosition >= 0) {
+			return distance == greekPosition + 1;
+		}
+		String[] locants = locant.split(",");
+		return locants.length == 2 && ((acidCarbon.hasLocant(locants[0]) && atom.hasLocant(locants[1])) || (acidCarbon.hasLocant(locants[1]) && atom.hasLocant(locants[0])));
+	}
 
 	/**
 	 * Handles Glcyol ethers nomenclature e.g.

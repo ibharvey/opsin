@@ -267,6 +267,11 @@ Parsing will fail if the end result is not one or more full terms or a polymer.
 		<word type="functionalTerm" functionalGroupType="functionalClass" functionalGroupSubType="anhydride"/>
 	</wordRule>
 
+	<wordRule name="lactone" type="full">
+		<word type="full"/>
+		<word type="functionalTerm" functionalGroupType="functionalClass" functionalGroupSubType="lactone"/>
+	</wordRule>
+
 	<wordRule name="acidHalideOrPseudoHalide" type="full">
 		<word type="full" endsWith="acid"/>
 		<word type="functionalTerm" functionalGroupType="monoValentStandaloneGroup"/>

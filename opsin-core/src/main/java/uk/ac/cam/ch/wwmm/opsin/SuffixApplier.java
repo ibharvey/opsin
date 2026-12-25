@@ -16,6 +16,8 @@ import uk.ac.cam.ch.wwmm.opsin.IsotopeSpecificationParser.IsotopeSpecification;
 
 class SuffixApplier {
 	
+	private static final List<String> GREEK_CHAIN_POSITIONS = Arrays.asList("alpha", "beta", "gamma", "delta", "epsilon");
+
 	private final BuildState state;
 	private final SuffixRules suffixRules;
 
@@ -475,7 +477,9 @@ class SuffixApplier {
 			}
 			else if (locants.length ==1){
 				parentAtom1 = suffixableFragment.getAtomByLocantOrThrow("1");
-				parentAtom2 = suffixableFragment.getAtomByLocantOrThrow(locants[0]);
+				int greekPosition = suffixableFragment.getType().equals(CARBOHYDRATE_TYPE_VAL) ? GREEK_CHAIN_POSITIONS.indexOf(locants[0]) : -1;
+				//e.g. D-glucono-delta-lactone. C-2 is the alpha position
+				parentAtom2 = suffixableFragment.getAtomByLocantOrThrow(greekPosition >= 0 ? String.valueOf(greekPosition + 2) : locants[0]);
 			}
 			else{
 				throw new ComponentGenerationException("Incorrect number of locants associated with cycle forming suffix, expected 2 found: " + locants.length);

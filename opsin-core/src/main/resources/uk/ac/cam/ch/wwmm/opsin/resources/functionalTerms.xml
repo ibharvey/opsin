@@ -49,6 +49,12 @@
 		<token value="[Te|2]">telluride|tellurid</token>
 	</tokenList>
 
+	<tokenList tagname="functionalGroup" type="functionalClass" subType="lactone" symbol="±">
+		<!--Indicates the formation of an intramolecular ester or amide-->
+		<token value="O">lactone|lacton</token>
+		<token value="N">lactam</token>
+	</tokenList>
+
 	<tokenList tagname="functionalGroup" type="acidReplacingFunctionalGroup" subType="none" symbol="±">
 		<token value="[NH2-]">amide|amid</token>
 		<token value="Nc1ccccc1" labels="/1/2,ortho/3,meta/4,para/5/6">anilide|anilid|aniline amide|aniline-amide|anilineamide|anilinamide|aniline amid|aniline-amid|anilineamid|anilinamid</token>

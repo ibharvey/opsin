@@ -144,3 +144,5 @@ L-threo-2-amino-3-hydroxybutanoic acid
 2-(D-gluco-1,2,3,4-tetrahydroxybutyl)quinoxaline
 D-gluco-hexodialdo-1,4:5,3-difuranose
 D-glucar-3-amic acid
+D-ribonic acid lactone
+4-hydroxybutanoic acid delta-lactone

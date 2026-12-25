@@ -22,6 +22,7 @@ enum WordRule{
 	functionGroupAsGroup,
 	glycol,
 	glycolEther,
+	lactone,
 	monovalentFunctionalGroup,
 	multiEster,
 	oxide,
