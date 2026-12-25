@@ -118,6 +118,8 @@
 		<token value="[GaH4-]">gallohydride|gallohydrid</token>
 		<token value="CC(C)=CCC/C(C)=C/C=O" defaultInID="1">geranial</token>
 		<token value="CC(C)=CCC/C(C)=C/CO" defaultInID="1">geraniol</token>
+		<token value="O=C/C=C(C)/C=C/C=C(C)/C=C/C1=C(C)CCCC1(C)C" labels="/15/14/13/20/12/11/10/9/19/8/7/6/5/18/4/3/2/1/16/17">retinal|all-trans-retinal</token>
+		<token value="OC/C=C(C)/C=C/C=C(C)/C=C/C1=C(C)CCCC1(C)C" labels="/15/14/13/20/12/11/10/9/19/8/7/6/5/18/4/3/2/1/16/17" defaultInID="1">retinol|all-trans-retinol</token>
 		<token value="OCC1OC(OC1)=O">glycerol carbonate|glycerin carbonate|glyceryl carbonate|glycerol carbonat|glycerin carbonat|glyceryl carbonat</token>
 		<token value="C(OC)COC" labels="1///2//">glyme</token>
 		<token value="C(=O)C(=O)" labels="1//2/">glyoxal</token>

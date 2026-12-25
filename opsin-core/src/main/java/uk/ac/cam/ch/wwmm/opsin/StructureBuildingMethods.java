@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -447,6 +448,57 @@ class StructureBuildingMethods {
 	}
 
 	/**
+	 * Applies pairs of hydro prefixes to double bonds that are explicitly present in a group e.g. 7,8-dihydro-beta,beta-carotene
+	 * The hydro elements that were used are detached and removed from the list
+	 * @param frag
+	 * @param hydrogenElements
+	 */
+	private static void hydrogenateLocalisedDoubleBonds(Fragment frag, List<Element> hydrogenElements) {
+		Map<Atom, Element> atomToHydro = new LinkedHashMap<>();
+		for (Element hydrogenEl : hydrogenElements) {
+			String locant = hydrogenEl.getAttributeValue(LOCANT_ATR);
+			Atom atom = hydrogenEl.getName().equals(HYDRO_EL) && locant != null ? frag.getAtomByLocant(locant) : null;
+			if (atom != null && !atom.hasSpareValency()) {
+				atomToHydro.put(atom, hydrogenEl);
+			}
+		}
+		for (Bond bond : frag.getBondSet()) {
+			Atom a1 = bond.getFromAtom();
+			Atom a2 = bond.getToAtom();
+			if (bond.getOrder() == 2 && atomToHydro.containsKey(a1) && atomToHydro.containsKey(a2)) {
+				bond.setOrder(1);
+				bond.setBondStereo(null);
+				for (Atom atom : new Atom[]{a1, a2}) {
+					Element hydrogenEl = atomToHydro.remove(atom);
+					hydrogenElements.remove(hydrogenEl);
+					hydrogenEl.detach();
+				}
+			}
+		}
+	}
+
+	/**
+	 * Applies pairs of dehydro prefixes to double bonds that are explicitly present in a group e.g. 7,8-didehydro-beta,beta-carotene
+	 * The atoms that were used are removed from the list
+	 * @param atomsToDehydro
+	 */
+	private static void formTripleBondsFromLocalisedDoubleBonds(List<Atom> atomsToDehydro) {
+		for (int i = atomsToDehydro.size() - 1; i >= 0; i--) {
+			for (int j = i - 1; j >= 0; j--) {
+				Bond bond = atomsToDehydro.get(i).getBondToAtom(atomsToDehydro.get(j));
+				if (bond != null && bond.getOrder() == 2) {
+					bond.setOrder(3);
+					bond.setBondStereo(null);
+					atomsToDehydro.remove(i);
+					atomsToDehydro.remove(j);
+					i--;
+					break;
+				}
+			}
+		}
+	}
+
+	/**
 	 * Adds locanted unsaturators, heteroatoms and hydrogen elements to the group within the sub or root
 	 * @param state
 	 * @param subOrRoot
@@ -572,6 +624,7 @@ class StructureBuildingMethods {
 					List<Atom> atomsToFormDoubleBonds = new ArrayList<>();
 					List<Atom> atomsToFormTripleBondsBetween = new ArrayList<>();//dehydro on a double/aromatic bond forms a triple bond
 					
+					formTripleBondsFromLocalisedDoubleBonds(atomsToDehydro);
 					for (Atom a : atomsToDehydro) {
 						if (!a.hasSpareValency()){
 							a.setSpareValency(true);
@@ -599,6 +652,7 @@ class StructureBuildingMethods {
 			}
 		}
 		
+		hydrogenateLocalisedDoubleBonds(thisFrag, hydrogenElements);
 		for(int i=hydrogenElements.size() -1;i >= 0;i--) {
 			Element hydrogen = hydrogenElements.get(i);
 			String locant = hydrogen.getAttributeValue(LOCANT_ATR);
