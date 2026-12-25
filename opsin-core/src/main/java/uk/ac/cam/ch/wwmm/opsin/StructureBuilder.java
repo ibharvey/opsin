@@ -1889,7 +1889,7 @@ class StructureBuilder {
 					boolean foundAtom = false;
 					for (Atom a : degenerateAtoms) {
 						if (a.hasLocant(locant) || (isElementSymbol && a.getElement().toString().equals(locant))){
-							//swap locants and element type
+							//swap locants, element type and isotope
 							List<String> tempLocants = new ArrayList<>(a.getLocants());
 							List<String> tempLocants2 = new ArrayList<>(possibleAtom.getLocants());
 							a.clearLocants();
@@ -1950,6 +1950,9 @@ class StructureBuilder {
 					}
 					for (int j = 1; j < numerator; j++) {
 						Element clone = state.fragManager.cloneElement(state, wordRule);
+							Integer originalIsotope = possibleAtom.getIsotope();
+							possibleAtom.setIsotope(a.getIsotope());
+							a.setIsotope(originalIsotope);
 						OpsinTools.insertAfter(wordRule, clone);
 						wordRulesWithFractionalMultipliers.add(clone);
 					}

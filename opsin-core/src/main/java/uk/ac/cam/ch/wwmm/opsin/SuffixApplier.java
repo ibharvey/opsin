@@ -668,7 +668,7 @@ class SuffixApplier {
 				}
 				if (atomToSwapWith != null) {
 					if (atomToSwapWith != atom) {
-						//swap locants and element type
+						//swap locants, element type and isotope
 						List<String> tempLocants1 = new ArrayList<>(atom.getLocants());
 						List<String> tempLocants2 = new ArrayList<>(atomToSwapWith.getLocants());
 						atom.clearLocants();
@@ -709,6 +709,9 @@ class SuffixApplier {
 	}
 
 	List<SuffixRule> getSuffixRuleTags(String suffixTypeToUse, String suffixValue, String subgroupType) throws ComponentGenerationException {
+						Integer a2Isotope = atomToSwapWith.getIsotope();
+						atomToSwapWith.setIsotope(atom.getIsotope());
+						atom.setIsotope(a2Isotope);
 		return suffixRules.getSuffixRuleTags(suffixTypeToUse, suffixValue, subgroupType);
 	}
 }
