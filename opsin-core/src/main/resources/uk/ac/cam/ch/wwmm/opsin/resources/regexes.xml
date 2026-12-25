@@ -144,6 +144,7 @@ does not define a CFG.
 	<regex name="%glycosideSuffix%" value="ê"/>
 	<regex name="%cyclicCarbohydrateAcidSuffix%" value="ë"/>
 	<regex name="%biochemicalLinkage%" value="ì"/>
+	<regex name="%unitLinkage%" value="ċ"/>
 	<regex name="%acyclicCarbohydrateAcidSuffix%" value="í"/>
 	<regex name="%carbohydrateUlSuffix%" value="î"/>
 	<regex name="%carbohydrateOsUlSuffix%" value="ï"/>
@@ -424,7 +425,7 @@ does not define a CFG.
 	<regex name="%anhydride%" value="((%locant%|%colonOrSemiColonDelimitedLocant%)?%multiplier%?(%anhydrideFunctionalGroup%|%openBracket%%anhydrideFunctionalGroup%%closeBracket%))"/>
 	<regex name="%acetal%" value="(%simpleMultiplier%?%chalcogenReplacement%{0,2}%acetalClass%)" />
 	<regex name="%functionalClass%" value ="(%locant%?(%multiplierNotGroup%|%mon%%hyphen%?)?%multiplyableFunctionalClass%%closeBracket%?|%acetal%|%anhydride%|%basicFunctionalClass%)"/>
-	<regex name="%functionalGroup%" value ="(%multiplier%?(%monovalentFunctionalGroup%|%standaloneMonovalentFunctionalGroup%)|%divalentFunctionalGroup%)"/>
+	<regex name="%functionalGroup%" value ="(%multiplier%?(%monovalentFunctionalGroup%|%standaloneMonovalentFunctionalGroup%)|%divalentFunctionalGroup%|%unitLinkage%)"/>
 	<regex name="%functionalTerm%" value="((%functionalClass%|%functionalGroup%)%endOfFunctionalGroup%)"/>
 
 	<regex name="%chemical%" value="((%functionalModifier%%endOfFunctionalGroup%)?(%substituent%*%mainGroup%(%hyphen%?%functionalTerm%)?|%substituent%+(%functionalTerm%|%mainGroupThatRequiresSubstituent%(%hyphen%?%functionalTerm%)?)?)|%hyphen%?%functionalTerm%|%unsubstitutableMainGroup%)"/>

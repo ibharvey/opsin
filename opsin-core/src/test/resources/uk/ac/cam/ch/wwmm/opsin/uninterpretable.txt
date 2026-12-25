@@ -153,3 +153,4 @@ bisbis([1]benzothieno)[3,2-b:2',3'-d]thiophene
 3alpha,5-cyclo-5beta-androstane
 des-8-glycine-bradykinin
 [12-D-proline]bradykinin
+(5,7-dihydroxyflavone)-(5->6)-(4',5,7-trihydroxyflavone)

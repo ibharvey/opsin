@@ -83,6 +83,10 @@
 	<regexToken regex="([oO][rR][tT][hH][oO]|[mM][eE][tT][aA]|[pP][aA][rR][aA])-?|(o|[mM]|[p])-" symbol="O" tagname="orthoMetaPara" determinise="yes"/><!-- O- and P- means oxygen and phosphorus locant-->
 	<regexToken regex="%locantTypes%,%locantTypes%([:;]%locantTypes%,%locantTypes%)*([:;]%locantTypes%,(%locantTypes%-|%locantTypesOptionalHyphen%-?))" symbol="L" tagname="colonOrSemiColonDelimitedLocant" determinise="yes"/>
 	<regexToken regex="%openBracket%[1-9]'*->?[1-9]'*%closeBracket%" symbol="ì" tagname="biochemicalLinkage" determinise="yes"/>
+	<!--Linkage between two structures that are cited as complete units e.g. (3',4',5,7-tetrahydroxyflavone)-(2'->6)-(3',4',5,7-tetrahydroxyflavone)-->
+	<regex name="%unitLinkageLocant%" regex="([1-9][0-9]?'{0,3})"/>
+	<regex name="%unitLinkageTerm%" regex="(%unitLinkageLocant%(->|-[oO][xX][yY]-)%unitLinkageLocant%)"/>
+	<regexToken regex="%openBracket%%unitLinkageTerm%(,%unitLinkageTerm%)*%closeBracket%" symbol="ċ" type="unitLinkage" tagname="functionalGroup" determinise="yes"/>
 
 	<regexToken regex="(ez?|EZ?|[Zz])" symbol="æ" type="EorZ" tagname="stereoChemistry" determinise="yes"/><!--unbracketted E or Z for stereochemistry-->
 	<regexToken regex="(?&lt;![A-Za-z])" symbol="Ă" ignoreWhenWritingXML="yes" tagname="NA"/><!--not preceded by letter -->

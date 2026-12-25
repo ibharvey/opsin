@@ -186,6 +186,10 @@ class StructureBuilder {
 		case cyclicPeptide:
 			buildCyclicPeptide(words);
 			break;
+		case linkedUnits:
+			//e.g. (5,7-dihydroxyflavone)-(4'-oxy-6)-(4',5,7-trihydroxyflavone)
+			buildLinkedUnits(words);
+			break;
 		case amineDiConjunctiveSuffix:
 			//e.g. glycine N,N-diacetic acid
 			buildAmineDiConjunctiveSuffix(words);
@@ -1969,6 +1973,60 @@ class StructureBuilder {
 		else{
 			throw new StructureBuildingException("Cyclic peptide building failed: Expected 1 outAtoms, found: " +peptideBr.getOutAtomCount());
 		}
+	}
+
+	/**
+	 * Bonds together two structures that are linked by a descriptor giving the locants of the linkage e.g.
+	 * (3',4',5,7-tetrahydroxyflavone)-(2'->6)-(3',4',5,7-tetrahydroxyflavone)
+	 * The first locant of each term of the descriptor is that of the unit in front of it, the second that of the
+	 * unit after it. An oxygen is inserted between the two positions if the term includes oxy e.g. (4'-oxy-6)
+	 * @param words
+	 * @throws StructureBuildingException
+	 */
+	private void buildLinkedUnits(List<Element> words) throws StructureBuildingException {
+		if (words.size() != 3){
+			throw new StructureBuildingException("OPSIN Bug: Expected 3 words in a name with linked units, found: " + words.size());
+		}
+		for (Element word : words) {
+			if (word.getName().equals(WORD_EL) && !word.getAttributeValue(TYPE_ATR).equals(WordType.functionalTerm.toString())) {
+				resolveWordOrBracket(state, word);
+			}
+		}
+		Fragment firstUnit = findRightMostGroupInWordOrWordRule(words.get(0)).getFrag();
+		Fragment secondUnit = findRightMostGroupInWordOrWordRule(words.get(2)).getFrag();
+		List<Element> linkageEls = OpsinTools.getDescendantElementsWithTagName(words.get(1), FUNCTIONALGROUP_EL);
+		if (linkageEls.size() != 1){
+			throw new StructureBuildingException("OPSIN Bug: Linkage descriptor not found where expected");
+		}
+		String linkage = linkageEls.get(0).getValue();
+		linkage = linkage.substring(1, linkage.length() - 1);//strip brackets
+		for (String term : linkage.split(",")) {
+			int oxyPos = term.indexOf("-oxy-");
+			String[] locants = oxyPos >= 0 ? new String[]{term.substring(0, oxyPos), term.substring(oxyPos + 5)} : term.split("->");
+			if (locants.length != 2){
+				throw new StructureBuildingException("Malformed linkage descriptor: " + term);
+			}
+			Atom atom1 = getAtomToFormLinkage(firstUnit, locants[0]);
+			Atom atom2 = getAtomToFormLinkage(secondUnit, locants[1]);
+			if (oxyPos >= 0) {
+				Atom oxygen = state.fragManager.buildSMILES("O", firstUnit.getTokenEl(), NONE_LABELS_VAL).getFirstAtom();
+				state.fragManager.createBond(atom1, oxygen, 1);
+				state.fragManager.createBond(oxygen, atom2, 1);
+			}
+			else{
+				state.fragManager.createBond(atom1, atom2, 1);
+			}
+		}
+	}
+
+	private Atom getAtomToFormLinkage(Fragment unit, String locant) throws StructureBuildingException {
+		Atom atom = unit.getAtomByLocantOrThrow(locant);
+		//a spare valency is not yet a double bond at this stage, but the valency it will use is not available for a linkage
+		int spareValency = atom.hasSpareValency() ? 1 : 0;
+		if (StructureBuildingMethods.calculateSubstitutableHydrogenAtoms(atom) - spareValency < 1){
+			throw new StructureBuildingException("A linkage cannot be formed at position " + locant + " as it is not substitutable");
+		}
+		return atom;
 	}
 
 	private void buildPolymer(List<Element> words) throws StructureBuildingException {

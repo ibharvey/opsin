@@ -401,6 +401,12 @@ Parsing will fail if the end result is not one or more full terms or a polymer.
 		<word type="substituent" endsWithGroupType="carbohydrate" endsWith="ateGroup"/>
 	</wordRule>
 
+	<wordRule name="linkedUnits" type="full"><!-- e.g. (5,7-dihydroxyflavone)-(4'-oxy-6)-(4',5,7-trihydroxyflavone) -->
+		<word type="full"/>
+		<word type="functionalTerm" functionalGroupType="unitLinkage"/>
+		<word type="full"/>
+	</wordRule>
+
 	<wordRule name="cyclicPeptide" type="full">
 		<word type="functionalTerm" value="cyclo"/>
 		<word type="substituent" endsWithGroupType="aminoAcid"/>
