@@ -60,8 +60,8 @@ class CipLabeller {
 
 	/** Maximum number of atoms and duplicate atoms in a digraph*/
 	private static final int MAX_DIGRAPH_SIZE = 50000;
-	/** Maximum number of pairs of digraph nodes that may be compared by a CipLabeller*/
-	private static final long MAX_COMPARISONS = 100000000L;
+	/** Maximum number of pairs of digraph nodes that may be compared by a CipLabeller. This limits the time spent on a name to a few seconds*/
+	private static final long MAX_COMPARISONS = 5000000L;
 
 	/*
 	 * The rules are applied such that when a rule is applied the ligands of each atom are ordered by the preceding rules.

@@ -2,6 +2,7 @@ package uk.ac.cam.ch.wwmm.opsin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,5 +97,13 @@ public class CipLabellerTest {
 		Fragment fragment = buildFragment("NC1(O)CCC(CCC2CCCCC2)CC1");
 		CipLabeller labeller = new CipLabeller(fragment.getAtomList(), fragment.getBondSet());
 		assertThrows(CipOrderingException.class, () -> labeller.getLigandsInCipOrder(fragment.getAtomList().get(1), null));
+	}
+
+	@Test
+	public void testTimeSpentIsLimited() {
+		String name = "(1r,4r)-1,4-bis{4-[(1r,4r)-4-{4-[(1r,4r)-4-methylcyclohexyl]phenyl}cyclohexyl]phenyl}cyclohexane";
+		OpsinResult result = NameToStructure.getInstance().parseChemicalName(name);
+		assertEquals(OpsinResult.OPSIN_RESULT_STATUS.FAILURE, result.getStatus());
+		assertTrue(result.getMessage().contains("too complex"), result.getMessage());
 	}
 }
