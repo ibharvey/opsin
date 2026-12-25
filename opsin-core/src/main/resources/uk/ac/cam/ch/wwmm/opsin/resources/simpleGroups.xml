@@ -192,7 +192,7 @@
 		<token value="C=CC(C)=CCCC(C)=C">alpha-ocimene|alpha-ocimen</token>
 		<token value="C=CC(C)=CCC=C(C)C">beta-ocimene|beta-ocimen</token>
 		<token value="C(=O)C=O" labels="1//2/">oxaldehyde|oxaldehyd</token>
-		<token value="NC(=O)C(=O)N" functionalIDs="1,1,6,6">oxamide|oxamid</token>
+		<token value="NC(=O)C(=O)N" labels="/1//2//" functionalIDs="1,1,6,6">oxamide|oxamid</token>
 		<token value="[OH+]">oxylium</token>
 		<token value="O=[O+][O-]">ozone</token>
 		<token value="OO[O-]" outIDs="1">ozonide|ozonid</token>
