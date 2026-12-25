@@ -467,6 +467,7 @@ class SkeletalModifier {
 		if (atoms[0] == atoms[1] || atoms[0].getBondToAtom(atoms[1]) != null) {
 			throw new StructureBuildingException("cyclo requires two atoms that are not already bonded");
 		}
+		boolean threeMemberedRing = haveCommonNeighbour(atoms[0], atoms[1]);
 		fragManager.createBond(atoms[0], atoms[1], 1);
 		for (int i = 0; i < 2; i++) {
 			Atom otherAtom = atoms[1 - i];
@@ -479,6 +480,35 @@ class SkeletalModifier {
 				setParityCheckingForContradiction(atoms[i], parity);
 			}
 		}
+		if (threeMemberedRing) {
+			//the two bonds of a three-membered ring are on the same face e.g. 3alpha,5-cyclo-5alpha-androstane
+			String direction1 = determineDirectionOfBond(atoms[0], atoms[1]);
+			String direction2 = determineDirectionOfBond(atoms[1], atoms[0]);
+			if (direction1 != null && direction2 != null && !direction1.equals(direction2)) {
+				throw new StructureBuildingException("The bond formed by cyclo completes a three-membered ring, so cannot be alpha at one position and beta at the other: " + locants);
+			}
+		}
+	}
+
+	private static boolean haveCommonNeighbour(Atom a1, Atom a2) {
+		for (Atom neighbour : a1.getAtomNeighbours()) {
+			if (neighbour.getBondToAtom(a2) != null) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * @return alpha/beta for the direction in which the atom's bond to the given neighbour points, or null if this is not defined
+	 */
+	private String determineDirectionOfBond(Atom atom, Atom neighbour) {
+		AtomParity parity = atom.getAtomParity();
+		AtomParity alphaParity = determineParity(atom, neighbour, "alpha");
+		if (parity == null || alphaParity == null) {
+			return null;
+		}
+		return StereochemistryHandler.checkEquivalencyOfAtomsRefs4AndParity(parity.getAtomRefs4(), parity.getParity(), alphaParity.getAtomRefs4(), alphaParity.getParity()) ? "alpha" : "beta";
 	}
 
 	/**
