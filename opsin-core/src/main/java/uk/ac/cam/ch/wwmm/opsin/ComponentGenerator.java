@@ -113,6 +113,8 @@ class ComponentGenerator {
 		List<Element> substituentsAndRoot = OpsinTools.getDescendantElementsWithTagNames(parse, new String[]{SUBSTITUENT_EL, ROOT_EL});
 
 		for (Element subOrRoot: substituentsAndRoot) {
+			PolycyclicSpiroExpander.removeRedundantBrackets(subOrRoot);
+
 			/* Throws exceptions for occurrences that are ambiguous and this parse has picked the incorrect interpretation */
 			resolveAmbiguities(subOrRoot);
 
@@ -989,7 +991,7 @@ class ComponentGenerator {
 			String[] hydrogenLocants =txt.split(",");
             for (String hydrogenLocant : hydrogenLocants) {
                 if (StringTools.endsWithCaseInsensitive(hydrogenLocant, "h")) {
-                	String locant = fixLocantCapitalisation(hydrogenLocant.substring(0, hydrogenLocant.length() - 1));
+                	String locant = standardizeLocantVariants(hydrogenLocant.substring(0, hydrogenLocant.length() - 1));
                     Element indicatedHydrogenEl = new TokenEl(INDICATEDHYDROGEN_EL);
                     indicatedHydrogenEl.addAttribute(new Attribute(LOCANT_ATR, locant));
                     OpsinTools.insertBefore(indicatedHydrogenGroup, indicatedHydrogenEl);

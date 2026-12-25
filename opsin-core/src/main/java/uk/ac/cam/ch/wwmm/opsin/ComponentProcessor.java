@@ -3645,6 +3645,7 @@ class ComponentProcessor {
 		if (!openBracket.getName().equals(STRUCTURALOPENBRACKET_EL)){
 			throw new ComponentGenerationException("OPSIN Bug: Open bracket not found where open bracket expeced");
 		}
+		PolycyclicSpiroExpander.expandMultipliedComponents(state, openBracket);
 		List<Element> spiroBracketElements = OpsinTools.getSiblingsUpToElementWithTagName(openBracket, STRUCTURALCLOSEBRACKET_EL);
 		Element closeBracket = OpsinTools.getNextSibling(spiroBracketElements.get(spiroBracketElements.size() - 1));
 		if (closeBracket == null || !closeBracket.getName().equals(STRUCTURALCLOSEBRACKET_EL)){
@@ -3713,7 +3714,8 @@ class ComponentProcessor {
 			firstGroupEls.add(subOrRoot.getChild(i));
 		}
 		resolveFeaturesOntoGroup(firstGroupEls);
-		Set<Atom> spiroAtoms = new HashSet<>();
+		int spiroAtomCount = 0;
+		Set<Atom> existingSpiroAtoms = new HashSet<>();
 		for (int i = 1; i < groupCount; i++) {
 			Element nextGroup = groups.get(i);
 			Element spiroLocant = OpsinTools.getNextSibling(groups.get(i - 1), SPIROLOCANT_EL);
@@ -3734,7 +3736,8 @@ class ComponentProcessor {
 
 			spiroLocant.detach();
 			Fragment nextFragment = nextGroup.getFrag();
-			FragmentTools.relabelNumericLocants(nextFragment.getAtomList(), StringTools.multiplyString("'", i));
+			int primes = spiroLocant.getAttribute(VALUE_ATR) != null ? Integer.parseInt(spiroLocant.getAttributeValue(VALUE_ATR)) : i;
+			FragmentTools.relabelNumericLocants(nextFragment.getAtomList(), StringTools.multiplyString("'", primes));
 			String secondLocant = locants[1];
 			Atom atomOnNextFragment;
 			if (secondLocant.endsWith("'")){
@@ -3754,7 +3757,10 @@ class ComponentProcessor {
 			if (atomToBeReplaced == null){
 				throw new ComponentGenerationException("Could not find the atom with locant " + locants[0] +" for use in polycyclic spiro system");
 			}
-			spiroAtoms.add(atomToBeReplaced);
+			if (!existingSpiroAtoms.contains(atomToBeReplaced)) {//could be the third component attached to a spiro atom e.g. in 2lambda6-spiro[bis(X)-2,2'':2',2''-Y]
+				spiroAtomCount++;
+			}
+			existingSpiroAtoms.add(atomOnNextFragment);
 			if (atomToBeReplaced.getElement() != atomOnNextFragment.getElement()){
 				//In well formed names these should be identical but by special case pick the heteroatom if the other is carbon
 				if (atomToBeReplaced.getElement() != ChemEl.C && atomOnNextFragment.getElement() == ChemEl.C) {
@@ -3769,9 +3775,9 @@ class ComponentProcessor {
 			}
 			state.fragManager.replaceAtomWithAnotherAtomPreservingConnectivity(atomToBeReplaced, atomOnNextFragment);
 		}
-		if (spiroAtoms.size() > 1) {
+		if (spiroAtomCount > 1) {
 			Element expectedMultiplier = OpsinTools.getPreviousSibling(polyCyclicSpiroDescriptor);
-			if (expectedMultiplier != null && expectedMultiplier.getName().equals(MULTIPLIER_EL) && Integer.parseInt(expectedMultiplier.getAttributeValue(VALUE_ATR)) == spiroAtoms.size()) {
+			if (expectedMultiplier != null && expectedMultiplier.getName().equals(MULTIPLIER_EL) && Integer.parseInt(expectedMultiplier.getAttributeValue(VALUE_ATR)) == spiroAtomCount) {
 				expectedMultiplier.detach();
 			}
 		}

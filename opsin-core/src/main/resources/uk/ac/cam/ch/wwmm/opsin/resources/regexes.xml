@@ -378,7 +378,9 @@ does not define a CFG.
 	<regex name="%vonBaeyerForSpiroBracketedLocants%" value="(%vonBaeyerMultiplier%%vonBaeyer%(%alkaneStem%|%multiplierNotGroup%%heteroStem%)(%ane%|%a%)?%unsaturationBracketedLocant%+)" />
 	<regex name="%polycyclicSpiroIdenticalComponents%" value ="(%symPolycylicSpiro%(%ringGroupOrFusedRingSystem%%inlineChargeGroup%?|%structuralOpenBracket%%ring_CanStartWithHydro_NonDetachableFeatures%%ringGroupOrFusedRingSystem%%inlineChargeGroup%?%structuralCloseBracket%|%vonBaeyerForSpiroUnsaturationAfterBracket%))"/>
 	<regex name="%polycyclicSecondOrLaterComponent%" value="(%ring_SpiroComponent_NonDetachableFeatures%(%ringGroupOrFusedRingSystem%|%vonBaeyerForSpiroBracketedLocants%)(%inlineChargeGroup%|%inlineChargeGroupBracketedLocant%)?)" />
-	<regex name="%polycyclicSpiroContents%" value="(%ring_CanStartWithHydro_NonDetachableFeatures%%ringGroupOrFusedRingSystem%%inlineChargeGroup%?(%hyphen%?%spiroLocant%(%polycyclicSecondOrLaterComponent%|%optionalOpenBracket%%polycyclicSecondOrLaterComponent%%optionalCloseBracket%))+)" />
+	<regex name="%polycyclicFirstComponent%" value="(%ring_CanStartWithHydro_NonDetachableFeatures%%ringGroupOrFusedRingSystem%%inlineChargeGroup%?)" />
+	<regex name="%polycyclicLaterComponent%" value="(%hyphen%?((%spiroLocant%|%colonOrSemiColonDelimitedLocant%)%polycyclicSecondOrLaterComponent%|(%spiroLocant%|%colonOrSemiColonDelimitedLocant%%multiplier%?)%structuralOpenBracket%%polycyclicSecondOrLaterComponent%%structuralCloseBracket%))" /><!--e.g. -2,2'-X or -2,2':4,2''-bis(X)-->
+	<regex name="%polycyclicSpiroContents%" value="((%multiplier%%structuralOpenBracket%)?%polycyclicFirstComponent%%structuralCloseBracket%?%polycyclicLaterComponent%+)" /><!--first component may be multiplied e.g. bis(X)-2,2'':2',2''-Y-->
 	<regex name="%polycyclicSpiro%" value ="(%simpleMultiplier%?%spiro%%structuralOpenBracket%%polycyclicSpiroContents%%structuralCloseBracket%%unsaturationAfterBracket%*)"/>
 	<regex name="%polycyclicSpiroGroup%" value ="(%polycyclicSpiroIdenticalComponents%|%polycyclicSpiro%|%polycyclicSpiroOldMethod%)" />
 

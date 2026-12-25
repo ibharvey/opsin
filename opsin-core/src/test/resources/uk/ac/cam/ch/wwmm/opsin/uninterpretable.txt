@@ -113,5 +113,7 @@ spiro[4.5]pentasiloxane
 tricyclo[3.3.1.1^2,4]pentasilazane
 [1,1'-biphenyl]-2-ene
 [1,1'-bi(cyclohexan)]-1(3)-ene
+dispiro[cyclohexane-1,2':4,2''-tris([1,3]dioxolane)]
+dispiro[cyclohexane-1,2':4,2''-[1,3]dioxolane]
 benzo[1,2-d:4,5-d']tris([1,3]thiazole)
 benzo[4,5]thieno[3',2'-b]pyridine
