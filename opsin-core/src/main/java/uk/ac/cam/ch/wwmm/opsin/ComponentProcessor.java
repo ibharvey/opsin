@@ -170,6 +170,8 @@ class ComponentProcessor {
 				finalSubOrRootInWord = children.get(children.size() - 1);
 			}
 
+			functionalReplacement.convertPolyphosphateLocantsToSystematicNumbering(groups, brackets);
+			substituentsAndRootAndBrackets = OpsinTools.combineElementLists(substituentsAndRoot, brackets);
 			for (Element subOrRootOrBracket : substituentsAndRootAndBrackets) {
 				determineLocantMeaning(subOrRootOrBracket, finalSubOrRootInWord);
 			}
