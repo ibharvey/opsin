@@ -1285,7 +1285,7 @@ class ComponentProcessor {
 							throw new ComponentGenerationException("Mismatch between locant and multiplier counts (" + Integer.toString(locantValues.length) + " and " + multiplierEl.getAttributeValue(VALUE_ATR) + "):" + locant.getValue());
 						}
 					}
-				} else if (!assignOlideLocantPair(locant, locantValues, group) &&
+				} else if (!assignCycleFormerLocantPair(locant, locantValues, group) &&
 						!checkSpecialLocantUses(locant, locantValues, finalSubOrRootInWord)) {
 					throw new ComponentGenerationException("Multiple locants without a multiplier: " + locant.toXML());
 				}
@@ -1294,27 +1294,35 @@ class ComponentProcessor {
 	}
 
 	/**
-	 * Assigns a leading CAS-style locant pair (e.g. 1,4-butanolide) to the olide suffix.
-	 * The first locant is the carbon of the acid, which is necessarily 1, the second is the atom bearing the ring oxygen
+	 * Assigns a leading CAS-style locant pair to the cycle forming suffix e.g. 1,4-butanolide, 1,8-naphthalenesultone
+	 * If the suffix does not provide the carbon of the acid group (e.g. olide) this is necessarily locant 1 of a chain
 	 * @param locant
 	 * @param locantValues
 	 * @param group
 	 * @return
 	 */
-	private boolean assignOlideLocantPair(Element locant, String[] locantValues, Element group) {
-		if (locantValues.length != 2 || !locantValues[0].equals("1") || group == null ||
-				!CHAIN_TYPE_VAL.equals(group.getAttributeValue(TYPE_ATR)) || !group.equals(OpsinTools.getNextSibling(locant))) {
+	private boolean assignCycleFormerLocantPair(Element locant, String[] locantValues, Element group) {
+		if (locantValues.length != 2 || group == null || !group.equals(OpsinTools.getNextSibling(locant))) {
 			return false;
 		}
 		Element afterGroup = OpsinTools.getNextSibling(group);
 		while (afterGroup != null && afterGroup.getName().equals(UNSATURATOR_EL)) {
 			afterGroup = OpsinTools.getNextSibling(afterGroup);
 		}
-		if (afterGroup == null || !afterGroup.getName().equals(SUFFIX_EL) || !"olide".equals(afterGroup.getAttributeValue(VALUE_ATR))) {
+		if (afterGroup == null || !afterGroup.getName().equals(SUFFIX_EL) || !CYCLEFORMER_SUBTYPE_VAL.equals(afterGroup.getAttributeValue(SUBTYPE_ATR))) {
 			return false;
 		}
 		Element next = OpsinTools.getNextSibling(afterGroup);
 		if ((next != null && SUFFIX_EL.equals(next.getName())) || afterGroup.getAttribute(LOCANT_ATR) != null) {
+			return false;
+		}
+		String groupType = group.getAttributeValue(TYPE_ATR);
+		if (suffixPlacesAcidGroupOnAttachedAtom(state, afterGroup, group.getFrag())) {
+			if (!CHAIN_TYPE_VAL.equals(groupType) || !locantValues[0].equals("1")) {
+				return false;
+			}
+		}
+		else if (!CHAIN_TYPE_VAL.equals(groupType) && !RING_TYPE_VAL.equals(groupType)) {
 			return false;
 		}
 		afterGroup.addAttribute(new Attribute(LOCANT_ATR, locant.getValue()));
@@ -2214,6 +2222,13 @@ class ComponentProcessor {
 				}
 			}
 			Element featureToMultiply = OpsinTools.getNextSibling(multiplier);
+			if (possibleLocant != null && possibleLocant.getName().equals(GROUP_EL) && CYCLEFORMER_SUBTYPE_VAL.equals(featureToMultiply.getAttributeValue(SUBTYPE_ATR))) {
+				Element locantBeforeGroup = OpsinTools.getPreviousSibling(possibleLocant);
+				if (locantBeforeGroup != null && locantBeforeGroup.getName().equals(COLONORSEMICOLONDELIMITEDLOCANT_EL)) {//e.g. 3,4:9,10-perylenebis(dicarboximide)
+					possibleLocant = locantBeforeGroup;
+					locants = StringTools.removeDashIfPresent(possibleLocant.getValue()).split(":");
+				}
+			}
 			List<Element> isotopeSpecifications = getIsotopeSpecificationsBeforeSuffix(featureToMultiply);
 			for (int i = 0; i < isotopeSpecifications.size(); i++) {
 				featureToMultiply = OpsinTools.getNextSibling(featureToMultiply);
