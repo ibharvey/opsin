@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -666,6 +667,9 @@ class FragmentTools {
 			atomToReduceValencyAt.setSpareValency(false);
 			svCount--;
 		}
+		else if (svCount > 0) {
+			svCount -= 2 * formSulfurDiimideIfRequired(frag, atomCollection);
+		}
 
 		while(svCount > 0) {
 			boolean foundTerminalFlag = false;
@@ -744,6 +748,111 @@ class FragmentTools {
 				throw new StructureBuildingException("Failed to assign all double bonds! (Check that indicated hydrogens have been appropriately specified)");
 			}
 		}
+	}
+
+	/**
+	 * Names of fused ring systems that contain 1,2,5-thiadiazole (or its selenium/tellurium analogues) often lack
+	 * the lambda convention when, as the structure is quinoid, one of the chalcogens is tetravalent
+	 * e.g. benzo[1,2-c:4,5-c']bis([1,2,5]thiadiazole) which is 2lambda4delta2-benzo[1,2-c:4,5-c']bis([1,2,5]thiadiazole)
+	 * If the double bonds can only be assigned with one N=S=N, the two double bonds of this are formed.
+	 * If there are multiple chalcogens for which this is possible the choice between them is just a choice of resonance form
+	 * @param frag
+	 * @param atoms
+	 * @return the number of pairs of atoms with spare valency that are no longer present: 1 if a N=S=N was formed, otherwise 0
+	 * @throws StructureBuildingException
+	 */
+	private static int formSulfurDiimideIfRequired(Fragment frag, List<Atom> atoms) throws StructureBuildingException {
+		List<Atom> candidates = new ArrayList<>();
+		for (Atom atom : atoms) {
+			ChemEl el = atom.getElement();
+			if ((el == ChemEl.S || el == ChemEl.Se || el == ChemEl.Te) && !atom.hasSpareValency() && atom.getCharge() == 0
+					&& atom.getLambdaConventionValency() == null && atom.getIncomingValency() == 2 && isBetweenTwoNitrogensOfDiazole(atom)) {
+				candidates.add(atom);
+			}
+		}
+		if (candidates.isEmpty()) {
+			return 0;
+		}
+		Set<Atom> svAtoms = new LinkedHashSet<>();
+		for (Atom atom : atoms) {
+			if (atom.hasSpareValency()) {
+				svAtoms.add(atom);
+			}
+		}
+		if (canPairAllAtoms(frag, svAtoms)) {
+			return 0;
+		}
+		for (Atom chalcogen : candidates) {
+			List<Atom> nitrogens = chalcogen.getAtomNeighbours();
+			svAtoms.removeAll(nitrogens);
+			if (canPairAllAtoms(frag, svAtoms)) {
+				chalcogen.setLambdaConventionValency(4);
+				for (Atom nitrogen : nitrogens) {
+					nitrogen.setSpareValency(false);
+					chalcogen.getBondToAtomOrThrow(nitrogen).addOrder(1);
+				}
+				return 1;
+			}
+			svAtoms.addAll(nitrogens);
+		}
+		return 0;
+	}
+
+	/**
+	 * Is the atom between the nitrogens of a N-X-N-C-C ring, where all atoms other than X have spare valency
+	 * @param chalcogen
+	 * @return
+	 */
+	private static boolean isBetweenTwoNitrogensOfDiazole(Atom chalcogen) {
+		List<Atom> nitrogens = chalcogen.getAtomNeighbours();
+		if (nitrogens.size() != 2) {
+			return false;
+		}
+		for (Atom nitrogen : nitrogens) {
+			if (nitrogen.getElement() != ChemEl.N || nitrogen.getBondCount() != 2 || !nitrogen.hasSpareValency()) {
+				return false;
+			}
+		}
+		for (Atom carbon1 : nitrogens.get(0).getAtomNeighbours()) {
+			for (Atom carbon2 : nitrogens.get(1).getAtomNeighbours()) {
+				if (carbon1 != carbon2 && carbon1.getElement() == ChemEl.C && carbon2.getElement() == ChemEl.C &&
+						carbon1.hasSpareValency() && carbon2.hasSpareValency() && carbon1.getBondToAtom(carbon2) != null) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Can the given atoms be divided into pairs of atoms that are bonded to each other i.e. can all of them have a double bond
+	 * @param frag
+	 * @param atoms
+	 * @return
+	 */
+	private static boolean canPairAllAtoms(Fragment frag, Set<Atom> atoms) {
+		Atom mostConstrained = null;
+		List<Atom> possiblePartners = null;
+		for (Atom atom : atoms) {
+			List<Atom> partners = frag.getIntraFragmentAtomNeighbours(atom);
+			partners.retainAll(atoms);
+			if (possiblePartners == null || partners.size() < possiblePartners.size()) {
+				mostConstrained = atom;
+				possiblePartners = partners;
+			}
+		}
+		if (mostConstrained == null) {
+			return true;
+		}
+		for (Atom partner : possiblePartners) {
+			Set<Atom> remainingAtoms = new LinkedHashSet<>(atoms);
+			remainingAtoms.remove(mostConstrained);
+			remainingAtoms.remove(partner);
+			if (canPairAllAtoms(frag, remainingAtoms)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static Atom findBestAtomToRemoveSpareValencyFrom(Fragment frag, List<Atom> atomCollection) {
