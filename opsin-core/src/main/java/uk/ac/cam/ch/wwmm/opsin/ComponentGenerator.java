@@ -125,6 +125,7 @@ class ComponentGenerator {
 			processStereochemistry(subOrRoot);
 			processInfixes(subOrRoot);
 			processSuffixPrefixes(subOrRoot);
+			markUnsaturatorsAfterBrackets(subOrRoot);
 			processLambdaConvention(subOrRoot);
 			processIsotopesOnHydroPrefixes(subOrRoot);
 		}
@@ -1764,6 +1765,23 @@ class ComponentGenerator {
 		}
 		if (peroxoPresent && replacementsOfCarbonylOrHydroxyOxygen > 0 && (replacementsOfCarbonylOrHydroxyOxygen != 2 || replacementsDiffer)) {
 			throw new ComponentGenerationException("It is not stated which oxygen of the peroxy group is replaced (cf. OS-thioperoxoic)");
+		}
+	}
+
+	/**
+	 * Marks unsaturators that are cited after the enclosing marks around a ring assembly or spiro system e.g. [1,1'-bi(cyclohexan)]-1-ene
+	 * @param subOrRoot
+	 */
+	private void markUnsaturatorsAfterBrackets(Element subOrRoot) {
+		for (Element unsaturator : subOrRoot.getChildElements(UNSATURATOR_EL)) {
+			Element previous = OpsinTools.getPreviousSiblingIgnoringCertainElements(unsaturator, new String[]{UNSATURATOR_EL, LOCANT_EL, MULTIPLIER_EL});
+			if (previous != null && previous.getName().equals(STRUCTURALCLOSEBRACKET_EL)) {
+				unsaturator.addAttribute(new Attribute(TYPE_ATR, AFTERBRACKET_TYPE_VAL));
+			}
+		}
+	}
+
+	/**
 		}
 	}
 

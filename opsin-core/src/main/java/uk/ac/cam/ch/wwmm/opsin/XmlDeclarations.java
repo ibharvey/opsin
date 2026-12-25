@@ -351,6 +351,9 @@ class XmlDeclarations {
 	/**This stereochemistry element conveys alpha/beta stereochemistry*/
 	static final String ALPHA_OR_BETA_TYPE_VAL ="alphaOrBeta";
 
+	/**An unsaturator cited after the enclosing marks around a ring assembly or polycyclic spiro system e.g. [1,1'-bi(cyclohexan)]-1-ene*/
+	static final String AFTERBRACKET_TYPE_VAL ="afterBracket";
+
 	/**An aminoAcid. These by default do not have their acid groups which are then added on using suffixes. Notably these suffixes do NOT correspond to tokens in the input chemical name!*/
 	static final String AMINOACID_TYPE_VAL ="aminoAcid";
 

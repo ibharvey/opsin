@@ -698,6 +698,13 @@ class StructureBuildingMethods {
 				else {
 					FragmentTools.unsaturate(thisFrag.getAtomByLocantOrThrow(locant), bondOrder, thisFrag);
 				}
+				if (AFTERBRACKET_TYPE_VAL.equals(unsaturator.getAttributeValue(TYPE_ATR))) {
+					for (Bond bond : thisFrag.getAtomByLocantOrThrow(locant).getBonds()) {
+						if (bond.getOrder() == bondOrder && (bond.getFromAtom().hasSpareValency() || bond.getToAtom().hasSpareValency())) {
+							throw new StructureBuildingException("Bond at locant: " + locant + " cannot be unsaturated as the ring is already unsaturated");//e.g. [1,1'-biphenyl]-2-ene
+						}
+					}
+				}
 				unsaturator.detach();
 			}
 		}

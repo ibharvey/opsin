@@ -213,6 +213,7 @@ does not define a CFG.
 	<regex name="%unsaturation%" value="((%optLocantGroupNoOMP%|%hyphen%(%ezStereoList%|%optionalOpenBracket%%ezStereoList%%optionalCloseBracket%)%hyphen%?)%multiplier%?%unsaturator%)"/>
 	<regex name="%unsaturationBracketedLocant%" value="(%hyphen%?%bracketedLocant%%multiplier%?%unsaturator%)"/>
 	<regex name="%unsaturationBlock%" value="((%hyphen%?%ane%|%unsaturation%)%unsaturation%*)"/>
+	<regex name="%unsaturationAfterBracket%" value="(%hyphen%%locant%%multiplier%?%unsaturator%)"/><!--e.g. the ene of [1,1'-bi(cyclohexan)]-1-ene-->
 	<regex name="%heteroReplacement%" value="((%locantGroupNoStartingHyphen%?%multiplierNotGroup%|(%locant%?|%lambdaConvention%)%multiplierNotGroup%?)%heteroAtom%%hyphen%?)"/>
 	<regex name="%detachableHeteroReplacement%" value="((%locant%|%lambdaConvention%)%multiplierNotGroup%?%heteroAtom%%hyphen%?)"/>
 	<regex name="%hydroGroup%" value="((%locant%?%multiplier%(%hydro%|%optionalOpenBracket%%bracketedIupacIsotopeCountOptional%%hydro%%optionalCloseBracket%)|%perhydro%)%hyphen%?)"/><!--can be considered detachable or non detachable-->
@@ -373,7 +374,7 @@ does not define a CFG.
 	<regex name="%polycyclicSpiroIdenticalComponents%" value ="(%symPolycylicSpiro%(%ringGroupOrFusedRingSystem%%inlineChargeGroup%?|%structuralOpenBracket%%ring_CanStartWithHydro_NonDetachableFeatures%%ringGroupOrFusedRingSystem%%inlineChargeGroup%?%structuralCloseBracket%|%vonBaeyerForSpiroUnsaturationAfterBracket%))"/>
 	<regex name="%polycyclicSecondOrLaterComponent%" value="(%ring_SpiroComponent_NonDetachableFeatures%(%ringGroupOrFusedRingSystem%|%vonBaeyerForSpiroBracketedLocants%)(%inlineChargeGroup%|%inlineChargeGroupBracketedLocant%)?)" />
 	<regex name="%polycyclicSpiroContents%" value="(%ring_CanStartWithHydro_NonDetachableFeatures%%ringGroupOrFusedRingSystem%%inlineChargeGroup%?(%hyphen%?%spiroLocant%(%polycyclicSecondOrLaterComponent%|%optionalOpenBracket%%polycyclicSecondOrLaterComponent%%optionalCloseBracket%))+)" />
-	<regex name="%polycyclicSpiro%" value ="(%simpleMultiplier%?%spiro%%structuralOpenBracket%%polycyclicSpiroContents%%structuralCloseBracket%)"/>
+	<regex name="%polycyclicSpiro%" value ="(%simpleMultiplier%?%spiro%%structuralOpenBracket%%polycyclicSpiroContents%%structuralCloseBracket%%unsaturationAfterBracket%*)"/>
 	<regex name="%polycyclicSpiroGroup%" value ="(%polycyclicSpiroIdenticalComponents%|%polycyclicSpiro%|%polycyclicSpiroOldMethod%)" />
 
 	<regex name="%ringAssemblyConjunctive%" value = "(%ring_CanStartWithHydro_NonDetachableFeatures%?(%ringGroupOrFusedRingSystem%%rootEnding%|%preSuffixedRing%))" />
@@ -381,14 +382,15 @@ does not define a CFG.
 	<regex name="%ringAssemblyRing%" value = "(%ringAssemblyConjunctive%|%ringAssemblyAdditive%)" />
 	<regex name="%locantForRingAssembly%" value = "(%colonOrSemiColonDelimitedLocant%|%locantGroupNoStartingHyphen%|%optionalOpenBracket%(%colonOrSemiColonDelimitedLocant%|%locant%)%optionalCloseBracket%%hyphen%?)" />
 	<regex name="%ringAssembly%" value = "(%locantForRingAssembly%?%ringAssemblyMultiplier%%hyphen%?(%ringAssemblyRing%|%structuralOpenBracket%%ringAssemblyRing%%structuralCloseBracket%))"/>
+	<regex name="%bracketedRingAssembly%" value = "(%structuralOpenBracket%%ringAssembly%%structuralCloseBracket%%unsaturationAfterBracket%*)"/>
 
-	<regex name="%allRingSubstituents%" value = "(%ringSubstituent%|((%ringAssembly%|%structuralOpenBracket%%ringAssembly%%structuralCloseBracket%)|%polycyclicSpiroGroup%)(%inlineEndings%|%conjunctiveSideChainInline%))"/>
+	<regex name="%allRingSubstituents%" value = "(%ringSubstituent%|((%ringAssembly%|%bracketedRingAssembly%)|%polycyclicSpiroGroup%)(%inlineEndings%|%conjunctiveSideChainInline%))"/>
 	<regex name="%allOtherSubstituents%" value = "(%simpleSubstituents%|%chainSubstituent%|%acidSubstituent%|(%groupStemAllowingInlineSuffixes%|%groupStemAllowingAllSuffixes%)%e%?%inlineEndings%)"/>
 	<regex name="%subsituentBody%" value= "((%ringNonDetachableFeatures%%allRingSubstituents%|(%acyclicNonDetachableFeatures%|%bracketedIupacIsotopeCountOptional%)%allOtherSubstituents%)%boughtonIsotope%?)"/>
 	<regex name="%amineMeaningNitriloSubstituent%" value = "(%openBracket%*%multiplier%%openBracket%*%amineMeaningNitrilo%%closeBracket%*%interSubstituentHyphen%?)"/><!--needed to avoid "amine" being parsed as a substituent-->
 	<regex name="%substituent%" value= "((%detachableHeteroReplacement%*%locantOpenBracket%*%locantGroupNoStartingHyphen%?%stereochemistry%*(%relativeCisTrans%|%dlStereochemistryPrefix%?%locantGroupNoStartingHyphen%)?%multiplier%{0,2}(%subsituentBody%%closeBracket%*%interSubstituentHyphen%?|%hydroGroup%|%ringBridge%|%skeletalModification%)|%amineMeaningNitriloSubstituent%)%endOfSubstituent%)"/>
 
-	<regex name="%allRingGroups%" value = "(((%ringGroupOrFusedRingSystem%|%ringAssembly%|%structuralOpenBracket%%ringAssembly%%structuralCloseBracket%|%polycyclicSpiroGroup%)(%rootEnding%|%conjunctiveSideChainRoot%)|%phaneSystem%%rootEnding%|%preSuffixedRing%)%boughtonIsotope%?)"/>
+	<regex name="%allRingGroups%" value = "(((%ringGroupOrFusedRingSystem%|%ringAssembly%|%bracketedRingAssembly%|%polycyclicSpiroGroup%)(%rootEnding%|%conjunctiveSideChainRoot%)|%phaneSystem%%rootEnding%|%preSuffixedRing%)%boughtonIsotope%?)"/>
 	<regex name="%allOtherSuffixableGroups%" value = "(((%groupStemAllowingAllSuffixes%%e%?|%chainGroup%)%rootEnding%|%acidGroup%|%groupStemAllowingInlineSuffixes%%e%?%inlineChargeGroup%?)%boughtonIsotope%?)"/>
 	<regex name="%mainGroupBody%" value="(%ringNonDetachableFeatures%%allRingGroups%|%acyclicNonDetachableFeatures%(%allOtherSuffixableGroups%|%simpleGroups%%boughtonIsotope%?|%elementaryAtom%%chargeOrOxidationNumberSpecifier%?))"/>
 	<regex name="%mainGroupHead%" value="(%openBracket%?(%locant%?%multiplier%|%fractionalMultiplier%%hyphen%?)?%openBracket%?(%stereochemistry%+%openBracket%)?%stereochemistry%*(%locantGroupNoStartingHyphen%%mono%?)?)" />
