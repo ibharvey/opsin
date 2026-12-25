@@ -627,6 +627,10 @@ class StereochemistryHandler {
 			}
 		}
 
+		if (locant != null && assignBridgeheadNitrogen(possibleFragments, rOrS, locant, grpType)) {
+			return;
+		}
+
 		if (locant == null && descriptorResolver != null) {
 			for (Fragment fragment : possibleFragments) {
 				for (Atom atom : fragment.getAtomList()) {
@@ -645,6 +649,30 @@ class StereochemistryHandler {
 		throw new StereochemistryException("Could not find atom that: " + stereoChemistryEl.toXML() + " appeared to be referring to");
 	}
 
+
+	/**
+	 * Nitrogens at the bridgeheads of ring systems are only treated as stereocentres if a descriptor is given for them.
+	 * Often their configuration is implied by that of the other bridgehead e.g. (1S,2S,4S,5R)-5-ethenyl-1-azabicyclo[2.2.2]octane-2-carbaldehyde
+	 * @param possibleFragments
+	 * @param rOrS
+	 * @param locant
+	 * @param stereoType
+	 * @return true if the locant refers to such a nitrogen, and its configuration was set
+	 */
+	private boolean assignBridgeheadNitrogen(List<Fragment> possibleFragments, String rOrS, String locant, StereoGroupType stereoType) throws StereochemistryException, StructureBuildingException {
+		for (Fragment fragment : possibleFragments) {
+			Atom atom = fragment.getAtomByLocant(locant);
+			if (atom != null) {
+				if (atom.getAtomParity() != null || !StereoAnalyser.isBridgeheadNitrogen(atom)) {
+					return false;
+				}
+				applyStereoChemistryToStereoCentre(atom, stereoAnalyser.new StereoCentre(atom, true), rOrS.toUpperCase(Locale.ROOT));
+				atom.setStereoGroup(new StereoGroup(stereoType));
+				return true;
+			}
+		}
+		return false;
+	}
 
 	private boolean attemptAssignmentOfStereoCentreToFragment(Fragment fragment, String rOrS, String locant, StereoGroupType stereoType) throws StereochemistryException, StructureBuildingException {
 		if (locant == null) {//undefined locant

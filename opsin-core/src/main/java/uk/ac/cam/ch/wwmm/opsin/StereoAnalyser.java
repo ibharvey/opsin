@@ -667,6 +667,24 @@ class StereoAnalyser {
 		return false;
 	}
 	
+	/**
+	 * Is this an amine nitrogen that is shared by three rings e.g. the nitrogen of quinuclidine
+	 * @param atom
+	 * @return
+	 */
+	static boolean isBridgeheadNitrogen(Atom atom) {
+		if (atom.getElement() != ChemEl.N || atom.getCharge() != 0 || atom.getBondCount() != 3 || atom.getIncomingValency() != 3) {
+			return false;
+		}
+		List<Atom> neighbours = atom.getAtomNeighbours();
+		for (int i = 0; i < 3; i++) {
+			if (findShortestPathAvoidingAtom(neighbours.get(i), neighbours.get((i + 1) % 3), atom) == null) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	private static boolean atomsContainABondBetweenThemselves(List<Atom> atoms) {
 		for (Atom atom : atoms) {
 			for (Atom neighbour : atom.getAtomNeighbours()) {

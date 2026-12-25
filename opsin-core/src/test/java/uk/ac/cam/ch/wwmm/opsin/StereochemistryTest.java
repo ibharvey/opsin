@@ -407,6 +407,22 @@ public class StereochemistryTest {
 	}
 
 	@Test
+	public void testBridgeheadNitrogenStereo() {
+		//InChI does not support most of these stereocentres
+		assertEquals("CC1=CC2=C([N@@]3CC4=C([N@](C2)C3)C=CC(=C4)C)C=C1",
+				n2s.parseChemicalName("(5S,11S)-2,8-dimethyl-5,6,11,12-tetrahydro-5,11-methanodibenzo[b,f][1,5]diazocine").getSmiles());
+		assertEquals("C(=C)[C@@H]1[C@@H]2C[C@H]([N@](C1)CC2)C",
+				n2s.parseChemicalName("(1S,2R,4S,5R)-5-ethenyl-2-methyl-1-azabicyclo[2.2.2]octane").getSmiles());
+		String[] names = {
+				"(1S)-1-methylpiperidine",
+				"(1S)-1-ethyl-1-methylhydrazine",
+				"(1R,4R)-1,4-diazabicyclo[2.2.2]octane"};//ligands are identical
+		for (String name : names) {
+			assertEquals(OPSIN_RESULT_STATUS.FAILURE, n2s.parseChemicalName(name).getStatus(), name);
+		}
+	}
+
+	@Test
 	public void onlyApplyRacToPostfix() throws StructureBuildingException {
 		assertEnhancedStereo("alanyl-rac-alanine", 1, 0, 1);
 	}
