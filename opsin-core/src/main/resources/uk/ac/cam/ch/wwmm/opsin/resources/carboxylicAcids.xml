@@ -287,17 +287,17 @@
 		<token value="Cc1c(S)cccc1" labels="/1/2,ortho//3,meta/4,para/5/6" defaultInID="4">thiosalicyl</token>
 		<token value="CC=C(C)C">seneci</token><!--unknown-->
 		<token value="CCCCC\C=C/C\C=C/C\C=C/C\C=C/CC" labels="numeric" usableAsAJoiner="yes">stearidon</token>
-		<token value="CC(O)C(O)C" suffixAppliesTo="1,6">tartar</token><!--unknown-->
-		<token value="CC(O)C(O)C" suffixAppliesTo="1,6">dl-tartar</token><!--unknown-->
-		<token value="C[C@H](O)[C@@H](O)C" suffixAppliesTo="1,6">l-tartar</token><!--unknown-->
-		<token value="C[C@H](O)[C@@H](O)C" suffixAppliesTo="1,6">l(+)-tartar</token><!--unknown-->
-		<token value="C[C@H](O)[C@@H](O)C" suffixAppliesTo="1,6">l-(+)-tartar</token><!--unknown-->
-		<token value="C[C@H](O)[C@@H](O)C" suffixAppliesTo="1,6">dextrotartar</token><!--unknown-->
-		<token value="C[C@@H](O)[C@H](O)C" suffixAppliesTo="1,6">d-tartar</token><!--unknown-->
-		<token value="C[C@@H](O)[C@H](O)C" suffixAppliesTo="1,6">d(-)-tartar</token><!--unknown-->
-		<token value="C[C@@H](O)[C@H](O)C" suffixAppliesTo="1,6">d-(-)-tartar</token><!--unknown-->
-		<token value="C[C@@H](O)[C@H](O)C" suffixAppliesTo="1,6">levotartar</token><!--unknown-->
-		<token value="C[C@H](O)[C@H](O)C" suffixAppliesTo="1,6">mesotartar</token><!--unknown-->
+		<token value="CC(O)C(O)C" suffixAppliesTo="1,6" labels="1/2//3//4">tartar</token><!--unknown-->
+		<token value="CC(O)C(O)C" suffixAppliesTo="1,6" labels="1/2//3//4">dl-tartar</token><!--unknown-->
+		<token value="C[C@H](O)[C@@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">l-tartar</token><!--unknown-->
+		<token value="C[C@H](O)[C@@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">l(+)-tartar</token><!--unknown-->
+		<token value="C[C@H](O)[C@@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">l-(+)-tartar</token><!--unknown-->
+		<token value="C[C@H](O)[C@@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">dextrotartar</token><!--unknown-->
+		<token value="C[C@@H](O)[C@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">d-tartar</token><!--unknown-->
+		<token value="C[C@@H](O)[C@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">d(-)-tartar</token><!--unknown-->
+		<token value="C[C@@H](O)[C@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">d-(-)-tartar</token><!--unknown-->
+		<token value="C[C@@H](O)[C@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">levotartar</token><!--unknown-->
+		<token value="C[C@H](O)[C@H](O)C" suffixAppliesTo="1,6" labels="1/2//3//4">mesotartar</token><!--unknown-->
 		<token value="CC(O)C" suffixAppliesTo="1,4">tartron</token><!--unknown-->
 		<token value="CC(=O)c1ccc(C)cc1" labels="///1/2,ortho/3,meta/4,para//5/6" suffixAppliesTo="1,8">terephthalon</token><!--unknown-->
 		<token value="CCCCCCCCCCCCCCCC" labels="numeric" suffixAppliesTo="1,16">thaps</token>

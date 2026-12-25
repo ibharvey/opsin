@@ -255,9 +255,9 @@
 		<token value="S(=O)(=O)(N)N" functionalIDs="4,5">sulfamide|sulfamid</token>
 		<token value="[SH2]=N">sulfilimine|sulfimide|sulfilimin|sulfimid</token>
 		<token value="O=P(C#N)(N(C)C)OCC">tabun</token>
-		<token value="C(=O)([O-])C(O)C(O)C(=O)[O-]" functionalIDs="3,10">tartrate|tartrat</token>
-		<token value="C(=O)([O-])[C@@H](O)[C@H](O)C(=O)[O-]" functionalIDs="3,10">d-tartrate|(d)-tartrate|d(-)-tartrate|d-(-)-tartrate|d-tartrat|(d)-tartrat|d(-)-tartrat|d-(-)-tartrat</token>
-		<token value="C(=O)([O-])[C@H](O)[C@@H](O)C(=O)[O-]" functionalIDs="3,10">l-tartrate|(l)-tartrate|l(+)-tartrate|l-(+)-tartrate|l-tartrat|(l)-tartrat|l(+)-tartrat|l-(+)-tartrat</token>
+		<token value="C(=O)([O-])C(O)C(O)C(=O)[O-]" functionalIDs="3,10" labels="1///2//3//4//">tartrate|tartrat</token>
+		<token value="C(=O)([O-])[C@@H](O)[C@H](O)C(=O)[O-]" functionalIDs="3,10" labels="1///2//3//4//">d-tartrate|(d)-tartrate|d(-)-tartrate|d-(-)-tartrate|d-tartrat|(d)-tartrat|d(-)-tartrat|d-(-)-tartrat</token>
+		<token value="C(=O)([O-])[C@H](O)[C@@H](O)C(=O)[O-]" functionalIDs="3,10" labels="1///2//3//4//">l-tartrate|(l)-tartrate|l(+)-tartrate|l-(+)-tartrate|l-tartrat|(l)-tartrat|l(+)-tartrat|l-(+)-tartrat</token>
 		<token value="[TeH2]=N">tellurilimine|tellurilimin</token>
 		<token value="[NH2+]=C([Te])N" labels="1//2/3">tellururonium</token>
 		<token value="[TeH2](=O)=N">telluroximide|telluroximine|telluroximid|telluroximin</token>
