@@ -2872,6 +2872,12 @@ class ComponentGenerator {
 				}
 			}
 		}
+		else if (groupValue.equals("stibin")) {
+			Element possibleSuffix = OpsinTools.getNextSibling(group);
+			if (SIMPLEGROUP_TYPE_VAL.equals(group.getAttributeValue(TYPE_ATR)) && possibleSuffix != null && "oyl".equals(possibleSuffix.getValue())) {
+				throw new ComponentGenerationException("stibinoyl is derived from stibinic acid, not from stibine");
+			}
+		}
 		else if (groupValue.equals("phospho")){//is this the organic meaning (P(=O)=O) or biochemical meaning (P(=O)(O)O)
 			Element wordRule = OpsinTools.getParentWordRule(group);
 			for (Element otherGroup : OpsinTools.getDescendantElementsWithTagName(wordRule, GROUP_EL)) {
