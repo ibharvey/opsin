@@ -1095,7 +1095,53 @@ class FusedRingNumberer {
 		if (ringMaps.isEmpty()){
 			throw new StructureBuildingException("Fused ring systems with overlapping rings such as in helices cannot currently be numbered");
 		}
+		removeRingMapsWithAvoidableOverlap(ringMaps);
 		return ringMaps;
+	}
+
+	/**
+	 * FR-5.1: when a ring system can be drawn in more than one way, those that do not involve the overlap of bonds are preferred
+	 * @param ringMaps
+	 */
+	private static void removeRingMapsWithAvoidableOverlap(List<Ring[][]> ringMaps) {
+		List<Integer> overlaps = new ArrayList<>();
+		for (Ring[][] ringMap : ringMaps) {
+			overlaps.add(countUnfusedAdjacentRings(ringMap));
+		}
+		int minOverlaps = Collections.min(overlaps);
+		for (int i = ringMaps.size() - 1; i >= 0; i--) {
+			if (overlaps.get(i) > minOverlaps) {
+				ringMaps.remove(i);
+			}
+		}
+	}
+
+	/**
+	 * Counts the pairs of rings that are in positions where they would have a bond in common, but which are not fused to each other.
+	 * This occurs when both rings are fused to the same odd membered ring, by bonds that are drawn too close together
+	 * @param ringMap
+	 * @return
+	 */
+	private static int countUnfusedAdjacentRings(Ring[][] ringMap) {
+		int w = ringMap.length;
+		int h = ringMap[0].length;
+		int[][] adjacentPositions = new int[][] {{2, 0}, {1, 1}, {-1, 1}};
+		int count = 0;
+		for (int x = 0; x < w; x++) {
+			for (int y = 0; y < h; y++) {
+				if (ringMap[x][y] == null) {
+					continue;
+				}
+				for (int[] adjacentPosition : adjacentPositions) {
+					int x2 = x + adjacentPosition[0];
+					int y2 = y + adjacentPosition[1];
+					if (x2 >= 0 && x2 < w && y2 < h && ringMap[x2][y2] != null && !ringMap[x][y].isNeighbour(ringMap[x2][y2])) {
+						count++;
+					}
+				}
+			}
+		}
+		return count;
 	}
 
 	/**
