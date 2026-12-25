@@ -329,25 +329,33 @@ class SMILESWriter {
 		if ((options & SmilesOptions.CXSMILES_ATROPISOMERS_HACK) != 0) {
 			for (Bond bond : structure.getBondSet()) {
 				if (bond.hasAtropisomerSpecified()) {
-					int lo = Math.min(smilesOutputOrder.indexOf(bond.getFromAtom()),
-									  smilesOutputOrder.indexOf(bond.getToAtom()));
+					// the wedge must be at the atom RDKit considers to be the start of the bond.
+					// This is the first atom, or if the bond is a ring closure the atom that closes the ring
+					int from = smilesOutputOrder.indexOf(bond.getFromAtom());
+					int to = smilesOutputOrder.indexOf(bond.getToAtom());
+					int start = bondToClosureSymbolMap.containsKey(bond) ? Math.max(from, to) : Math.min(from, to);
 					BondStereo bondStereo = bond.getBondStereo();
 					Atom[] carriers = bondStereo.getAtomRefs4();
-					Atom[] outputCarriers = Arrays.copyOf(carriers, carriers.length);
-					Arrays.sort(outputCarriers,
-								(a, b) -> Integer.compare(smilesOutputOrder.indexOf(a),
-														              smilesOutputOrder.indexOf(b)));
-					Bond refBond = structure.findBond(smilesOutputOrder.get(lo).getID(),
-													  outputCarriers[0].getID());
-
-					boolean flipped =
-							(StereochemistryHandler.swapsRequiredToSort(carriers)%2) !=
-							(StereochemistryHandler.swapsRequiredToSort(outputCarriers)%2);
+					// the wedge is interpreted relative to the first output carrier at each end.
+					// In a macrocycle the carriers of one end may be output between those of the other
+					boolean flipped = false;
+					Bond refBond = null;
+					for (int i = 0; i < carriers.length; i += 2) {
+						Atom firstOutput = carriers[i];
+						if (smilesOutputOrder.indexOf(carriers[i + 1]) < smilesOutputOrder.indexOf(firstOutput)) {
+							firstOutput = carriers[i + 1];
+							flipped = !flipped;
+						}
+						Bond bondToCarrier = smilesOutputOrder.get(start).getBondToAtom(firstOutput);
+						if (bondToCarrier != null) {
+							refBond = bondToCarrier;
+						}
+					}
 					if (bondStereo.getBondStereoValue() == BondStereoValue.RIGHT != flipped) {
-						extendedSmiles.add("wU:" + lo + "." + smilesBondOrder.indexOf(refBond));
+						extendedSmiles.add("wU:" + start + "." + smilesBondOrder.indexOf(refBond));
 					}
 					else {
-						extendedSmiles.add("wD:" + lo + "." + smilesBondOrder.indexOf(refBond));
+						extendedSmiles.add("wD:" + start + "." + smilesBondOrder.indexOf(refBond));
 					}
 				}
 			}

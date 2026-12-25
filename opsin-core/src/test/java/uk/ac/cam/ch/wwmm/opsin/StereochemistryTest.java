@@ -1130,6 +1130,13 @@ public class StereochemistryTest {
 		assertAxialSmiles("CC1=C(C2=CC=CC=C2C=C1)C1=C(C=CC2=CC=CC=C12)C |wU:2.1|", "(M)-2,2'-dimethyl-1,1'-binaphthalene");
 	}
 
+	@Test
+	public void testAxialStereoInMacrocycle() {
+		//the axis is a ring closure in the SMILES
+		assertAxialSmiles("BrC1=C2C(=CC=C1CCCCCCCCC1=CC2=C(C=C1)F)I |wU:17.17|", "(M)-2^2-bromo-1^4-fluoro-2^6-iodo-1(3,1),2(1,3)-dibenzenacyclodecaphane");
+		assertAxialSmiles("BrC1=C2C(=CC=C1CCCCCCCCC1=CC2=C(C=C1)F)I |wD:17.17|", "(P)-2^2-bromo-1^4-fluoro-2^6-iodo-1(3,1),2(1,3)-dibenzenacyclodecaphane");
+	}
+
 	private String atomRefsToIdStr(Atom[] atomRefs4) {
 		StringBuilder sb = new StringBuilder();
 		for (int i = 0; i < atomRefs4.length; i++) {
