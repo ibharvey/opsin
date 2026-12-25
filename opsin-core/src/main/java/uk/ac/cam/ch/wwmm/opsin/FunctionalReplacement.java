@@ -134,6 +134,12 @@ class FunctionalReplacement {
 				//need to check whether this is an instance of functional replacement by checking the substituent/root it is applying to
 				Element substituent = group.getParent();
 				Element nextSubOrBracket = OpsinTools.getNextSibling(substituent);
+				if (replacementType == PREFIX_REPLACEMENT_TYPE.chalcogen) {
+					Element thioSugar = findSubsequentCarbohydrateReferredToByChalcogenPrefix(group);
+					if (thioSugar != null) {
+						nextSubOrBracket = thioSugar;
+					}
+				}
 				if (nextSubOrBracket!=null && (nextSubOrBracket.getName().equals(ROOT_EL) || nextSubOrBracket.getName().equals(SUBSTITUENT_EL))){
 					Element groupToBeModified = nextSubOrBracket.getFirstChildElement(GROUP_EL);
 					if (groupPrecededByElementThatBlocksPrefixReplacementInterpetation(groupToBeModified)) {
@@ -227,6 +233,44 @@ class FunctionalReplacement {
 		return groups.size() != originalNumberOfGroups;
 	}
 	
+	/**
+	 * In carbohydrate nomenclature thio, like deoxy, is a detachable prefix hence may be separated from the carbohydrate by other prefixes
+	 * e.g. 1-thio-6-O-trityl-alpha-D-glucopyranoside
+	 * @param group
+	 * @return the subsequent carbohydrate root/substituent or null if this is not such a prefix
+	 */
+	private Element findSubsequentCarbohydrateReferredToByChalcogenPrefix(Element group) {
+		Element substituent = group.getParent();
+		Element first = substituent.getChild(0);
+		Element next = OpsinTools.getNextSibling(substituent);
+		if (!first.getName().equals(LOCANT_EL) || first.getAttribute(TYPE_ATR) != null || next == null
+				|| OpsinTools.getNextSibling(group) == null || !OpsinTools.getNextSibling(group).getName().equals(HYPHEN_EL)) {
+			return null;
+		}
+		Element nextFirst = next.getChild(0);
+		if (!nextFirst.getName().equals(LOCANT_EL)) {
+			return null;//might be attached to whatever follows
+		}
+		Element last = next;
+		while (OpsinTools.getNextSibling(last) != null) {
+			last = OpsinTools.getNextSibling(last);
+		}
+		if (last == next || !(last.getName().equals(ROOT_EL) || last.getName().equals(SUBSTITUENT_EL))) {
+			return null;
+		}
+		Element lastGroup = last.getFirstChildElement(GROUP_EL);
+		if (lastGroup == null || !CARBOHYDRATE_TYPE_VAL.equals(lastGroup.getAttributeValue(TYPE_ATR))) {
+			return null;
+		}
+		for (String locant : first.getValue().split(",")) {
+			Atom carbon = lastGroup.getFrag().getAtomByLocant(locant);
+			if (carbon == null || carbon.getElement() != ChemEl.C) {
+				return null;
+			}
+		}
+		return last;
+	}
+
 	private boolean isChalcogenSubstituent(Element group) {
 		//Is this group followed by a hyphen and directly preceded by a substituent i.e. no multiplier/locant
 		//e.g. methylthio-
