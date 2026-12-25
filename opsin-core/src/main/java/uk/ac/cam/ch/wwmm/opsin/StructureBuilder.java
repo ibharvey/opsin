@@ -2515,6 +2515,7 @@ class StructureBuilder {
 				}
 			}
 			StereochemistryHandler stereoChemistryHandler = new StereochemistryHandler(state,
+																					   stereoAnalyser,
 																					   atomStereoCentreMap,
 																					   bondStereoBondMap,
 																					   axialStereoMap);

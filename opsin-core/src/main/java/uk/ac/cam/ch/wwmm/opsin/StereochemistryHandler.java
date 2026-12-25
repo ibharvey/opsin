@@ -38,12 +38,15 @@ class StereochemistryHandler {
 	private final Set<Set<Atom>> ringAtomPairsUsedForCisTrans = new HashSet<>();
 	private final Map<Bond, AxialBond> bondAxialMap;
 	private final Map<Bond, AxialBond> notExplicitlyDefinedAxialBondMap;
+	private final StereoAnalyser stereoAnalyser;
 
 	StereochemistryHandler(BuildState state,
+						   StereoAnalyser stereoAnalyser,
 						   Map<Atom, StereoCentre> atomStereoCentreMap,
 						   Map<Bond, StereoBond> bondStereoBondMap,
 						   Map<Bond, AxialBond> bondAxialMap) {
 		this.state = state;
+		this.stereoAnalyser = stereoAnalyser;
 		this.atomStereoCentreMap = atomStereoCentreMap;
 		notExplicitlyDefinedStereoCentreMap = new HashMap<>(atomStereoCentreMap);
 		this.bondStereoBondMap = bondStereoBondMap;
@@ -359,6 +362,10 @@ class StereochemistryHandler {
 			if (attemptAssignmentOfStereoCentreToFragment(fragment, rOrS, locant, grpType)) {
 				return;
 			}
+			if (locant == null && containsSecondaryPhosphaneStereocentre(fragment)) {
+				//the descriptor would otherwise be given to a stereocentre within one of the substituents of the phosphane
+				throw new StereochemistryException(stereoChemistryEl.getValue() + " appears to refer to a secondary phosphane/arsane, which are not supported as stereocentres");
+			}
 		}
 		Element possibleWordParent = parentSubBracketOrRoot.getParent();
 		if (possibleWordParent.getName().equals(WORD_EL) && possibleWordParent.getChild(0).equals(parentSubBracketOrRoot)){
@@ -382,6 +389,30 @@ class StereochemistryHandler {
 		throw new StereochemistryException("Could not find atom that: " + stereoChemistryEl.toXML() + " appeared to be referring to");
 	}
 
+
+	/**
+	 * Does the fragment contain a P/As with a hydrogen and two different substituents
+	 * @param fragment
+	 * @return
+	 */
+	private boolean containsSecondaryPhosphaneStereocentre(Fragment fragment) {
+		for (Atom atom : fragment) {
+			if ((atom.getElement() == ChemEl.P || atom.getElement() == ChemEl.As) && atom.getBondCount() == 3 && atom.getIncomingValency() == 3) {
+				int hydrogens = 0;
+				Set<Integer> environments = new HashSet<>();
+				for (Atom neighbour : atom.getAtomNeighbours()) {
+					environments.add(stereoAnalyser.getAtomEnvironmentNumber(neighbour));
+					if (neighbour.getElement() == ChemEl.H) {
+						hydrogens++;
+					}
+				}
+				if (hydrogens == 1 && environments.size() == 3) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 
 	private boolean attemptAssignmentOfStereoCentreToFragment(Fragment fragment, String rOrS, String locant, StereoGroupType stereoType) throws StereochemistryException, StructureBuildingException {
 		if (locant == null) {//undefined locant
