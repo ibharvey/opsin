@@ -80,3 +80,6 @@ butane-1,2,3,4-tetracarboxylic dianhydride
 benzene-1,3-dicarboxylic imide
 O-methylbenzoic acid
 (S)-(3-acetylpiperidin-1-yl)(1,3-benzoxazol-2-yl)phosphane
+tetralin hydroperoxide
+quercetin acetate
+ethyl potassium 2-methylsuccinate
