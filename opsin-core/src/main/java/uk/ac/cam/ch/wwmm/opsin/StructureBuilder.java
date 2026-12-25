@@ -29,6 +29,7 @@ import static uk.ac.cam.ch.wwmm.opsin.StructureBuildingMethods.*;
  */
 class StructureBuilder {
 	
+	private static final Pattern MATCH_NUCLIDE_LOCANT = Pattern.compile("(\\d+)([A-Z][a-z]?)");
 	private static final Pattern matchBoroHydrogenIsotope = Pattern.compile("boro(deuter|trit)ide?");
 	private static final Pattern MATCH_CHALCOGEN_PAIR_LOCANT = Pattern.compile("(O|S|Se|Te)(O|S|Se|Te)");
 	private final BuildState state;
@@ -1821,6 +1822,48 @@ class StructureBuilder {
 	}
 
 	/**
+	 * Finds the functional atom that is the given nuclide e.g. 18O-methyl (P-82.6.4)
+	 * If the nuclide was placed on the doubly bonded atom of the same acid group it is moved to the functional atom
+	 * @param chemEl
+	 * @param isotope
+	 * @param mainGroupBR
+	 * @return functionalAtomToUse
+	 * @throws StructureBuildingException
+	 */
+	private Atom determineFunctionalAtomToUseFromNuclide(ChemEl chemEl, int isotope, BuildResults mainGroupBR) throws StructureBuildingException {
+		Integer nuclide = isotope;
+		for (int i = 0; i < mainGroupBR.getFunctionalAtomCount(); i++) {
+			Atom possibleAtom = mainGroupBR.getFunctionalAtom(i);
+			if (possibleAtom.getElement() == chemEl && nuclide.equals(possibleAtom.getIsotope())) {
+				mainGroupBR.removeFunctionalAtom(i);
+				return possibleAtom;
+			}
+		}
+		for (int i = 0; i < mainGroupBR.getFunctionalAtomCount(); i++) {
+			Atom possibleAtom = mainGroupBR.getFunctionalAtom(i);
+			if (possibleAtom.getElement() != chemEl || possibleAtom.getBondCount() != 1) {
+				continue;
+			}
+			Atom acidAtom = possibleAtom.getFirstBond().getOtherAtom(possibleAtom);
+			for (Bond bond : acidAtom.getBonds()) {
+				Atom otherAtom = bond.getOtherAtom(acidAtom);
+				if (bond.getOrder() == 2 && otherAtom.getBondCount() == 1 && otherAtom.getElement() == chemEl && nuclide.equals(otherAtom.getIsotope())) {
+					otherAtom.setIsotope(possibleAtom.getIsotope());
+					possibleAtom.setIsotope(nuclide);
+					mainGroupBR.removeFunctionalAtom(i);
+					return possibleAtom;
+				}
+			}
+		}
+		//c.f. thioates where the functional atom may currently be the other element
+		Atom atomOfElement = determineFunctionalAtomToUse(chemEl.toString(), mainGroupBR);
+		if (nuclide.equals(atomOfElement.getIsotope())) {
+			return atomOfElement;
+		}
+		throw new StructureBuildingException("Cannot find functional atom that is " + isotope + chemEl + " to form an ester with");
+	}
+
+	/**
 	 * Finds a suitable functional atom corresponding to the given locant
 	 * Takes into account situations where function replacement may have resulted in the wrong atoms being functional atoms
 	 * @param locant
@@ -1846,6 +1889,10 @@ class StructureBuilder {
 				}
 			}
 			throw new StructureBuildingException("Cannot find functional atom with locant: " +locant + " to form an ester with");
+		}
+		Matcher nuclideMatcher = MATCH_NUCLIDE_LOCANT.matcher(locant);
+		if (nuclideMatcher.matches()) {
+			return determineFunctionalAtomToUseFromNuclide(ChemEl.valueOf(nuclideMatcher.group(2)), Integer.parseInt(nuclideMatcher.group(1)), mainGroupBR);
 		}
 		for (int i = 0; i < mainGroupBR.getFunctionalAtomCount(); i++) {
 			//look for exact locant match
@@ -1903,6 +1950,9 @@ class StructureBuilder {
 							ChemEl originalChemEl = possibleAtom.getElement();
 							possibleAtom.setElement(a.getElement());
 							a.setElement(originalChemEl);
+							Integer originalIsotope = possibleAtom.getIsotope();
+							possibleAtom.setIsotope(a.getIsotope());
+							a.setIsotope(originalIsotope);
 							mainGroupBR.removeFunctionalAtom(i);
 							foundAtom =true;
 							break;
@@ -1950,9 +2000,6 @@ class StructureBuilder {
 					}
 					for (int j = 1; j < numerator; j++) {
 						Element clone = state.fragManager.cloneElement(state, wordRule);
-							Integer originalIsotope = possibleAtom.getIsotope();
-							possibleAtom.setIsotope(a.getIsotope());
-							a.setIsotope(originalIsotope);
 						OpsinTools.insertAfter(wordRule, clone);
 						wordRulesWithFractionalMultipliers.add(clone);
 					}

@@ -36,7 +36,8 @@
 	<regex name="%indicatedHydrogen%" regex="((%locant%|%phaneAmplifiedAtomLocant%)[hH])"/>
 	<regex name="%compoundLocantOrAddedHydrogen%" regex="(%openBracket%(%locant%|%phaneAmplifiedAtomLocant%|%indicatedHydrogen%(,%indicatedHydrogen%)*)%closeBracket%)"/><!--e.g.1(6) or 1(5H) or 1(2H,3H)-->
 	<regex name="%RSstereochemAfterLocant%" regex="(-?%openBracket%([RSrs]|[Rr][,/]?[Ss])%closeBracket%)"/><!--e.g. 2-(S) or 2(R),3(R),4(R),5-->
-	<regex name="%allLocantForms%" regex="(%locantTypes%(%compoundLocantOrAddedHydrogen%|%RSstereochemAfterLocant%)?)"/>
+	<regex name="%nuclideLocant%" regex="(1[678]O|3[2-6]S|7[4-9]Se|8[02]Se)"/><!--indicates which chalcogen of an ester is attached to e.g. 18O-methyl-->
+	<regex name="%allLocantForms%" regex="(%locantTypes%(%compoundLocantOrAddedHydrogen%|%RSstereochemAfterLocant%)?|%nuclideLocant%)"/>
 	<regex name="%formsWhereHyphenIsOptional%" regex="((%locantTypes%(%compoundLocantOrAddedHydrogen%|%RSstereochemAfterLocant%)|%locantTypesOptionalHyphen%))"/><!--cases where ommitting the hyphen is unambiguous-->
 	<regexToken regex="(%allLocantForms%,)*(%allLocantForms%-|%formsWhereHyphenIsOptional%)" symbol="l" tagname="locant" determinise="yes" />
 	<regexToken regex=" ?%chalcogenPairLocant%(,%chalcogenPairLocant%)*-acid" symbol="ĉ" tagname="acidSymbols" determinise="yes" />

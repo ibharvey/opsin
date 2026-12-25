@@ -126,3 +126,6 @@ deuteron	InChI=1S/p+1/i/hD
 triton	InChI=1S/p+1/i/hT
 hydron	InChI=1S/p+1
 protide	InChI=1S/H/q-1/i1+0
+18O-methyl butan(18O1)oate	InChI=1S/C5H10O2/c1-3-4-5(6)7-2/h3-4H2,1-2H3/i7+2
+O-methyl butan(18O1)oate	InChI=1S/C5H10O2/c1-3-4-5(6)7-2/h3-4H2,1-2H3/i6+2
+18O-methyl benzene(18O1)sulfonate	InChI=1S/C7H8O3S/c1-10-11(8,9)7-5-3-2-4-6-7/h2-6H,1H3/i10+2
