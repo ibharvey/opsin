@@ -2,6 +2,7 @@ package uk.ac.cam.ch.wwmm.opsin;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -76,6 +77,8 @@ class StereochemistryHandler {
 				unlocantedStereoChemistryEls.add(stereoChemistryElement);
 			}
 		}
+		//m/p refer to an axis with groups that only differ in configuration, hence these groups must be assigned first
+		Collections.sort(locantedStereoChemistryEls, Comparator.comparing(StereochemistryHandler::isPseudoasymmetricAxis));
 		//perform locanted before unlocanted to avoid unlocanted elements using the stereocentres a locanted element refers to
 		for (Element stereochemistryEl : locantedStereoChemistryEls) {
 			try {
@@ -128,6 +131,11 @@ class StereochemistryHandler {
 				}
 			}
 		}
+	}
+
+	private static boolean isPseudoasymmetricAxis(Element stereoChemistryEl) {
+		String value = stereoChemistryEl.getAttributeValue(VALUE_ATR);
+		return AXIAL_TYPE_VAL.equals(stereoChemistryEl.getAttributeValue(TYPE_ATR)) && ("m".equals(value) || "p".equals(value));
 	}
 
 	/**
@@ -195,7 +203,11 @@ class StereochemistryHandler {
 		}
 		else if (stereoChemistryType.equals(AXIAL_TYPE_VAL)){
 			if (!assignAxialStereochem(stereoChemistryEl)) {
-				throw new StereochemistryException("Could not find bond that: " + stereoChemistryEl.toXML() + " appeared to be referring to");
+				String message = "Could not find bond that: " + stereoChemistryEl.toXML() + " appeared to be referring to";
+				if (stereoChemistryEl.getAttributeValue(LOCANT_ATR) != null) {
+					message += ". Only the chirality axes of biaryls are supported (not chirality planes or helicity)";
+				}
+				throw new StereochemistryException(message);
 			}
 		}
 		else if (stereoChemistryType.equals(OPTICALROTATION_TYPE_VAL)){
@@ -424,7 +436,6 @@ class StereochemistryHandler {
 			}
 		}
 		else {
-			// TODO JWM the locant never seems to be set?
 			Atom secondAtomInBond = null;
 			Matcher compoundLocantMatcher = OpsinTools.MATCH_COMPOUND_LOCANT.matcher(locant);
 			if (compoundLocantMatcher.find()) {
@@ -565,6 +576,17 @@ class StereochemistryHandler {
 		List<Element> adjacentGroupEls = OpsinTools.getDescendantElementsWithTagName(parentSubBracketOrRoot, GROUP_EL);
 		for (int i = adjacentGroupEls.size()-1; i >=0; i--) {
 			possibleFragments.add(adjacentGroupEls.get(i).getFrag());
+		}
+
+		Element possibleWordParent = parentSubBracketOrRoot.getParent();
+		if (possibleWordParent.getName().equals(WORD_EL) && possibleWordParent.getChild(0).equals(parentSubBracketOrRoot)) {
+			//stereochemistry may be in a different word to what it is applied to
+			for (Element word : OpsinTools.getNextSiblingsOfType(possibleWordParent, WORD_EL)) {
+				List<Element> possibleGroups = OpsinTools.getDescendantElementsWithTagName(word, GROUP_EL);
+				for (int k = possibleGroups.size() - 1; k >= 0; k--) {
+					possibleFragments.add(possibleGroups.get(k).getFrag());
+				}
+			}
 		}
 
 		for (Fragment fragment : possibleFragments) {

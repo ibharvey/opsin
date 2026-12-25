@@ -1137,6 +1137,32 @@ public class StereochemistryTest {
 		assertAxialSmiles("BrC1=C2C(=CC=C1CCCCCCCCC1=CC2=C(C=C1)F)I |wD:17.17|", "(P)-2^2-bromo-1^4-fluoro-2^6-iodo-1(3,1),2(1,3)-dibenzenacyclodecaphane");
 	}
 
+	@Test
+	public void testLocantedAxialStereo() {
+		assertAxialSmiles("C=1(C(=CC=C2C=CC=CC12)O)C=1C(=CC=C2C=CC=CC12)O |wU:0.0|", "(1M)-[1,1'-binaphthalene]-2,2'-diol");
+		assertAxialSmiles("C=1(C(=CC=C2C=CC=CC12)O)C=1C(=CC=C2C=CC=CC12)O |wD:0.0|", "(1P)-[1,1'-binaphthalene]-2,2'-diol");
+		assertAxialSmiles("COC1=C(C2=CC=CC=C2C=C1)C1=NC=CC2=CC=CC=C12 |wU:3.2|", "(1M)-1-(2-methoxynaphthalen-1-yl)isoquinoline");
+		assertAxialSmiles("OC1=C(C2=CC=CC=C2C=C1)C=1C(=CC=C2C=CC=CC12)C(=O)OC |wD:2.1|", "(1P)-methyl 2'-hydroxy-[1,1'-binaphthalene]-2-carboxylate");
+	}
+
+	@Test
+	public void testUnsupportedAxialStereoRejected() {
+		String[] names = {
+				"(3P)-[1,1'-binaphthalene]-2,2'-diol",//wrong locant
+				"(1^1P)-1,4(1,4)-dibenzenacyclohexaphane-1^2-carboxylic acid",//chirality plane
+				"(P)-hexahelicene"};//helicity
+		for (String name : names) {
+			OpsinResult result = n2s.parseChemicalName(name);
+			assertEquals(OPSIN_RESULT_STATUS.FAILURE, result.getStatus(), name);
+
+			NameToStructureConfig config = NameToStructureConfig.getDefaultConfigInstance();
+			config.setWarnRatherThanFailOnUninterpretableStereochemistry(true);
+			result = n2s.parseChemicalName(name, config);
+			assertEquals(OPSIN_RESULT_STATUS.WARNING, result.getStatus(), name);
+			assertEquals(OpsinWarningType.STEREOCHEMISTRY_IGNORED, result.getWarnings().get(0).getType(), name);
+		}
+	}
+
 	private String atomRefsToIdStr(Atom[] atomRefs4) {
 		StringBuilder sb = new StringBuilder();
 		for (int i = 0; i < atomRefs4.length; i++) {

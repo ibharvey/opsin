@@ -35,10 +35,12 @@ class BondStereo {
 		public static BondStereoValue ofAxial(String desc) {
 			switch (desc) {
 				case "M":
+				case "m":
 				case "Ra":
 				case "R":
 					return BondStereoValue.RIGHT;
 				case "P":
+				case "p":
 				case "Sa":
 				case "S":
 					return BondStereoValue.LEFT;
