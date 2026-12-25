@@ -173,6 +173,7 @@ does not define a CFG.
 	<regex name="%phane%" value="Ĉ"/>
 	<regex name="%acidSymbols%" value="ĉ"/>
 	<regex name="%acidWord%" value="Ċ"/>
+	<regex name="%aneWithHydrogenCount%" value="Ġ"/>
 
 <!-- composite regexes-->
 
@@ -261,7 +262,7 @@ does not define a CFG.
 
 <!-- groups-->
 	<!--acyclic-->
-	<regex name="%heteroChain%" value = "((%multiplierNotGroup%%heteroStem%%unsaturationBlock%)|(%heteroStem%%hyphen%?%ane%))"/>
+	<regex name="%heteroChain%" value = "((%multiplierNotGroup%%heteroStem%(%unsaturationBlock%|%aneWithHydrogenCount%))|(%heteroStem%%hyphen%?%ane%))"/>
 	<regex name="%alternatingHeteroChain%" value = "(%multiplierNotGroup%%hwHeteroAtom%{2,}%unsaturationBlock%)"/>
 
 	<regex name="%straightChainGroups%" value = "(%heteroChain%|%alternatingHeteroChain%|%alkaneStem%(%a%?%unsaturationBlock%|%ylium%))"/>

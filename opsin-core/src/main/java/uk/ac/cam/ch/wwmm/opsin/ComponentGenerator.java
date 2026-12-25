@@ -88,6 +88,7 @@ class ComponentGenerator {
 	private static final Pattern matchSuperscriptedLocant = Pattern.compile("(" + elementSymbols +"'*)[\\^\\[\\(\\{~\\*\\<]*(?:[sS][uU][pP][ ]?)?([^\\^\\[\\(\\{~\\*\\<\\]\\)\\}\\>]+(?:\\^[^\\^\\[\\(\\{~\\*\\<\\]\\)\\}\\>]+)?)[^\\[\\(\\{]*");
 	private static final Pattern matchIUPAC2004ElementLocant = Pattern.compile("(\\d+'*)-(" + elementSymbols +"'*)(.*)");
 	private static final Pattern matchNumericLocantWithLetterAndPrime = Pattern.compile("(\\d+)('+)([a-z])");
+	private static final Pattern MATCH_HYDROGEN_COUNT = Pattern.compile("\\((\\d+)\\)$");
 	private static final Pattern matchGreek = Pattern.compile("alpha|beta|gamma|delta|epsilon|zeta|eta|omega", Pattern.CASE_INSENSITIVE);
 	private static final Pattern matchInlineSuffixesThatAreAlsoGroups = Pattern.compile("carbonyl|oxy|sulfenyl|sulfinyl|sulfonyl|selenenyl|seleninyl|selenonyl|tellurenyl|tellurinyl|telluronyl");
 
@@ -685,6 +686,17 @@ class ComponentGenerator {
 		}
 	}
 
+	/**
+	 * Is a hydrogen count specified that corresponds to an acyclic chain of boron atoms e.g. diborane(4), triborane(5) (IUPAC 2013 P-68.1.1.2.1)
+	 * @param unsaturator
+	 * @param boronCount
+	 * @return
+	 */
+	private boolean hasHydrogenCountOfBoraneChain(Element unsaturator, int boronCount) {
+		Matcher m = MATCH_HYDROGEN_COUNT.matcher(unsaturator.getValue());
+		return m.find() && m.group(1).equals(String.valueOf(boronCount + 2));
+	}
+
 	/**Form heterogeneous hydrides/substituents
 	 * These are chains of one heteroatom or alternating heteroatoms and are expressed using SMILES
 	 * They are typically treated in an analogous way to alkanes
@@ -718,9 +730,14 @@ class ComponentGenerator {
 
 				//chain of heteroatoms
 				String heteroatomSmiles=multipliedElem.getAttributeValue(VALUE_ATR);
+				Element elAfterStem = OpsinTools.getNextSibling(multipliedElem);
+				if (!heteroatomSmiles.equals("B") && elAfterStem != null && MATCH_HYDROGEN_COUNT.matcher(elAfterStem.getValue()).find()) {
+					throw new ComponentGenerationException("Hydrogen counts are only expected in the names of boranes");
+				}
 				if (heteroatomSmiles.equals("B") && OpsinTools.getPreviousSibling(m)==null){
 					Element possibleUnsaturator = OpsinTools.getNextSibling(multipliedElem);
-					if (possibleUnsaturator !=null && possibleUnsaturator.getName().equals(UNSATURATOR_EL) && possibleUnsaturator.getAttributeValue(VALUE_ATR).equals("1")){
+					if (possibleUnsaturator !=null && possibleUnsaturator.getName().equals(UNSATURATOR_EL) && possibleUnsaturator.getAttributeValue(VALUE_ATR).equals("1")
+							&& !hasHydrogenCountOfBoraneChain(possibleUnsaturator, mvalue)){
 						throw new ComponentGenerationException("Polyboranes are not currently supported");
 					}
 				}

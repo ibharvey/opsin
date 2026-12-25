@@ -78,5 +78,9 @@ propane-1,2,3-triyl acetate propanoate
 acetic propanoic 2-methylbutanedioic dianhydride
 diacetic propanoic benzene-1,2,4-tricarboxylic trianhydride
 diacetic phthalic anhydride
+diborane
+diborane(6)
+pentaborane(9)
+disilane(6)
 ylo
 pentane(dithioamide) acid
