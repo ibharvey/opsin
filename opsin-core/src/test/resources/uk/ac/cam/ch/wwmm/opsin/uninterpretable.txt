@@ -83,3 +83,9 @@ O-methylbenzoic acid
 tetralin hydroperoxide
 quercetin acetate
 ethyl potassium 2-methylsuccinate
+[2H]benzene
+[2H]methane
+[2H]coumarin
+[3H]adenosine
+[3H]thymidine
+[3H]caffeine

@@ -64,6 +64,8 @@ class Atom {
 	static final PropertyKey<Boolean> ISALDEHYDE = new PropertyKey<>("isAldehyde");
 	/** Indicates that this atom is an anomeric atom in a cyclised carbohydrate*/
 	static final PropertyKey<Boolean> ISANOMERIC = new PropertyKey<>("isAnomeric");
+	/** Set on atoms with bracketed indicated hydrogen, that would be a hydrogen isotope if the hydrogen isn't required, to the original text e.g. [2H]*/
+	static final PropertyKey<String> INDICATED_HYDROGEN_OR_ISOTOPE = new PropertyKey<>("indicatedHydrogenOrIsotope");
 	/** Transient integer used to indicate traversal of fragments*/
 	static final PropertyKey<Integer> VISITED = new PropertyKey<>("visited");
 	

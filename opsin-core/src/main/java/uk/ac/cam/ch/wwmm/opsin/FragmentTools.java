@@ -592,6 +592,12 @@ class FragmentTools {
 		 * The atom with indicated hydrogen (see above) is used in preference else heuristics are used to chose a candidate
 		 */
 		if((svCount & 1) == 1) {
+			for (Atom atom : atomCollection) {
+				String isotope = atom.getProperty(Atom.INDICATED_HYDROGEN_OR_ISOTOPE);
+				if (isotope != null) {//indicated hydrogen would have left an even number of atoms
+					throw new StructureBuildingException(isotope + " cannot be indicated hydrogen, and as an isotopic label the number of hydrogen isotopes must be stated");
+				}
+			}
 			if (atomToReduceValencyAt == null) {
 				atomToReduceValencyAt = findBestAtomToRemoveSpareValencyFrom(frag, atomCollection);
 			}

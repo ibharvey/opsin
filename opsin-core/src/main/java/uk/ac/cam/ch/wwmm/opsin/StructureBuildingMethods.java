@@ -632,6 +632,13 @@ class StructureBuildingMethods {
 						throw new StructureBuildingException("hydrogen addition at locant: " + locant +" was requested, but this atom is not unsaturated");
 					}
 				}
+				String maybeIsotope = hydrogen.getAttributeValue(MAYBEISOTOPE_ATR);
+				if (maybeIsotope != null) {
+					if (isUnableToHaveIndicatedHydrogen(a, subOrRoot)) {//e.g. [3H]caffeine, [2H]coumarin
+						throw new StructureBuildingException(maybeIsotope + " cannot be indicated hydrogen, and as an isotopic label the number of hydrogen isotopes must be stated");
+					}
+					a.setProperty(Atom.INDICATED_HYDROGEN_OR_ISOTOPE, maybeIsotope);
+				}
 				hydrogenElements.remove(i);
 				hydrogen.detach();
 			}
@@ -2681,6 +2688,28 @@ class StructureBuildingMethods {
 			frag.removeOutAtom(i);
 		}
 		frag.addOutAtom(firstOutAtom, valencyOfOutAtom, true);
+	}
+
+	/**
+	 * True if the parent already has a substituent that prevents the atom from having a hydrogen
+	 * An oxygen may instead be from a suffix e.g. 1,3-dihydro-[2H]-indol-2-one, which is an accepted use of indicated hydrogen
+	 * @param atom
+	 * @param subOrRoot
+	 * @return
+	 */
+	private static boolean isUnableToHaveIndicatedHydrogen(Atom atom, Element subOrRoot) {
+		if (calculateSubstitutableHydrogenAtoms(atom) > 0) {
+			return false;
+		}
+		if (atom.getElement() == ChemEl.N) {
+			return true;
+		}
+		for (Atom neighbour : atom.getAtomNeighbours()) {
+			if (neighbour.getElement() == ChemEl.O && !neighbour.getAtomIsInACycle()) {
+				return subOrRoot.getFirstChildElement(SUFFIX_EL) == null;
+			}
+		}
+		return false;
 	}
 
 	/**

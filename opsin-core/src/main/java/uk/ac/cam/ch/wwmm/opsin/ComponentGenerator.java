@@ -89,6 +89,7 @@ class ComponentGenerator {
 	private static final Pattern matchIUPAC2004ElementLocant = Pattern.compile("(\\d+'*)-(" + elementSymbols +"'*)(.*)");
 	private static final Pattern matchNumericLocantWithLetterAndPrime = Pattern.compile("(\\d+)('+)([a-z])");
 	private static final Pattern matchGreek = Pattern.compile("alpha|beta|gamma|delta|epsilon|zeta|eta|omega", Pattern.CASE_INSENSITIVE);
+	private static final Pattern matchBracketedHeavyHydrogen = Pattern.compile("[\\[({]([23])H[\\])}]", Pattern.CASE_INSENSITIVE);
 	private static final Pattern matchInlineSuffixesThatAreAlsoGroups = Pattern.compile("carbonyl|oxy|sulfenyl|sulfinyl|sulfonyl|selenenyl|seleninyl|selenonyl|tellurenyl|tellurinyl|telluronyl");
 
 
@@ -876,6 +877,10 @@ class ComponentGenerator {
 		List<Element> indicatedHydrogens = subOrRoot.getChildElements(INDICATEDHYDROGEN_EL);
 		for (Element indicatedHydrogenGroup : indicatedHydrogens) {
 			String txt = StringTools.removeDashIfPresent(indicatedHydrogenGroup.getValue());
+			boolean maybeIsotope = matchBracketedHeavyHydrogen.matcher(txt).matches();
+			if (maybeIsotope && txt.startsWith("[") && !isRingSystem(OpsinTools.getNextSibling(indicatedHydrogenGroup, GROUP_EL))) {
+				throw new ComponentGenerationException(txt + " appears to be an isotopic label. The number of hydrogen isotopes, and usually their positions, must be given for a specific structure");
+			}
 			if (!StringTools.endsWithCaseInsensitive(txt, "h")){//remove brackets if they are present
 				txt = txt.substring(1, txt.length()-1);
 			}
@@ -885,6 +890,9 @@ class ComponentGenerator {
                 	String locant = fixLocantCapitalisation(hydrogenLocant.substring(0, hydrogenLocant.length() - 1));
                     Element indicatedHydrogenEl = new TokenEl(INDICATEDHYDROGEN_EL);
                     indicatedHydrogenEl.addAttribute(new Attribute(LOCANT_ATR, locant));
+                    if (maybeIsotope) {
+                    	indicatedHydrogenEl.addAttribute(new Attribute(MAYBEISOTOPE_ATR, indicatedHydrogenGroup.getValue()));
+                    }
                     OpsinTools.insertBefore(indicatedHydrogenGroup, indicatedHydrogenEl);
                 }
                 else{
@@ -893,6 +901,18 @@ class ComponentGenerator {
             }
 			indicatedHydrogenGroup.detach();
 		}
+	}
+
+	/**
+	 * Indicated hydrogen is commonly used with ring systems, rather than with trivially named compounds that happen to contain a ring
+	 * e.g. [3H] is an isotopic label in [3H]adenosine and [3H]phenol but may be indicated hydrogen in [3H]indole
+	 * @param group
+	 * @return
+	 */
+	private static boolean isRingSystem(Element group) {
+		return group == null || (RING_TYPE_VAL.equals(group.getAttributeValue(TYPE_ATR)) &&
+				!SIMPLEGROUP_SUBTYPE_VAL.equals(group.getAttributeValue(SUBTYPE_ATR)) &&
+				!BIOCHEMICAL_SUBTYPE_VAL.equals(group.getAttributeValue(SUBTYPE_ATR)));
 	}
 
 	/** Handles stereoChemistry in brackets: R/Z/E/Z/a/alpha/b/beta and cis/trans
