@@ -244,6 +244,21 @@ Parsing will fail if the end result is not one or more full terms or a polymer.
 	<wordRule name="anhydride" type="full">
 		<word type="full" endsWith="acid"/>
 		<word type="full" endsWith="acid"/>
+		<word type="full" endsWith="acid"/>
+		<word type="full" endsWith="acid"/>
+		<word type="functionalTerm" functionalGroupType="functionalClass" functionalGroupSubType="anhydride"/>
+	</wordRule>
+
+	<wordRule name="anhydride" type="full">
+		<word type="full" endsWith="acid"/>
+		<word type="full" endsWith="acid"/>
+		<word type="full" endsWith="acid"/>
+		<word type="functionalTerm" functionalGroupType="functionalClass" functionalGroupSubType="anhydride"/>
+	</wordRule>
+
+	<wordRule name="anhydride" type="full">
+		<word type="full" endsWith="acid"/>
+		<word type="full" endsWith="acid"/>
 		<word type="functionalTerm" functionalGroupType="functionalClass" functionalGroupSubType="anhydride"/>
 	</wordRule>
 

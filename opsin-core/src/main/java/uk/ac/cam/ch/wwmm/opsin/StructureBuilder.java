@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -868,7 +871,7 @@ class StructureBuilder {
 	}
 
 	private void buildAnhydride(List<Element> words) throws StructureBuildingException {
-		if (words.size()!=2 && words.size()!=3){
+		if (words.size() < 2){
 			throw new StructureBuildingException("Unexpected number of words in anhydride. Check wordRules.xml, this is probably a bug");
 		}
 		Element anhydrideWord = words.get(words.size()-1);
@@ -894,6 +897,13 @@ class StructureBuilder {
 		if (anhydrideLocants.size()==1){
 			anhydrideLocant = anhydrideLocants.get(0).getValue();
 			anhydrideLocants.get(0).detach();
+		}
+		if (words.size() > 3) {
+			if (anhydrideLocant != null) {
+				throw new StructureBuildingException("Unsupported or invalid anhydride");
+			}
+			buildPolyanhydride(words.subList(0, words.size() - 1), anhydrideSmiles, numberOfAnhydrideLinkages);
+			return;
 		}
 		resolveWordOrBracket(state, words.get(0));
 		BuildResults br1 = new BuildResults(words.get(0));
@@ -997,6 +1007,104 @@ class StructureBuilder {
 				formAnhydrideLink(anhydrideSmiles, br1, br2);
 			}
 		}
+	}
+
+	/**
+	 * Forms a polyanhydride in which all acids are named separately (IUPAC 2013 P-65.7.6)
+	 * e.g. diacetic butanedioic dianhydride, acetic butanedioic propanoic dianhydride
+	 * One of the acids must be polybasic with all of its acid groups each being joined to a monobasic acid
+	 * @param acidWords
+	 * @param anhydrideSmiles
+	 * @param numberOfLinkages
+	 * @throws StructureBuildingException
+	 */
+	private void buildPolyanhydride(List<Element> acidWords, String anhydrideSmiles, int numberOfLinkages) throws StructureBuildingException {
+		Element polyacidWord = null;
+		List<Atom> polyacidAtoms = new ArrayList<>();
+		Map<Element, Atom> monoacidWordToAtom = new LinkedHashMap<>();
+		Set<String> monoacidNames = new HashSet<>();
+		for (Element acidWord : acidWords) {
+			resolveWordOrBracket(state, acidWord);
+			BuildResults br = new BuildResults(acidWord);
+			int functionalAtomCount = br.getFunctionalAtomCount();
+			if (functionalAtomCount == 0) {
+				throw new StructureBuildingException("Cannot find functionalAtom to form anhydride");
+			}
+			if (functionalAtomCount == 1) {
+				monoacidWordToAtom.put(acidWord, br.getFunctionalAtom(0));
+				monoacidNames.add(acidWord.getAttributeValue(VALUE_ATR));
+			}
+			else if (polyacidWord != null) {
+				throw new StructureBuildingException("Anhydride formation appears to be ambiguous; More than one polybasic acid");
+			}
+			else {
+				polyacidWord = acidWord;
+				for (int i = 0; i < functionalAtomCount; i++) {
+					polyacidAtoms.add(br.getFunctionalAtom(i));
+				}
+			}
+		}
+		if (monoacidWordToAtom.size() != numberOfLinkages || polyacidAtoms.size() != numberOfLinkages) {
+			throw new StructureBuildingException("Mismatch between number of acid groups and number of anhydride linkages to form");
+		}
+
+		boolean hasLocants = false;
+		for (Element monoacidWord : monoacidWordToAtom.keySet()) {
+			hasLocants |= monoacidWord.getAttribute(LOCANT_ATR) != null;
+		}
+		//Which acid group of the polybasic acid is used only matters if the monobasic acids differ
+		if (!hasLocants && monoacidNames.size() > 1) {
+			if (numberOfLinkages != 2 || !AmbiguityChecker.allAtomsEquivalent(polyacidAtoms) || 
+					!OpsinTools.getDescendantElementsWithTagName(polyacidWord, STEREOCHEMISTRY_EL).isEmpty()) {
+				throw new StructureBuildingException("Anhydride formation appears to be ambiguous; Different acids could be joined in more than one way, no locants");
+			}
+		}
+
+		Map<String, Integer> locantsUsed = new HashMap<>();
+		Map<Atom, Atom> linkagesToForm = new LinkedHashMap<>();
+		for (Entry<Element, Atom> entry : monoacidWordToAtom.entrySet()) {
+			Atom polyacidAtom = null;
+			if (hasLocants) {
+				//Acids that were multiplied e.g. 3,6-diacetic share the same locants
+				String locantStr = entry.getKey().getAttributeValue(LOCANT_ATR);
+				if (locantStr != null) {
+					Integer index = locantsUsed.get(locantStr);
+					index = index == null ? 0 : index;
+					locantsUsed.put(locantStr, index + 1);
+					String[] locants = locantStr.split(",");
+					polyacidAtom = index < locants.length ? removeAcidAtomWithLocant(polyacidAtoms, locants[index]) : null;
+				}
+				if (polyacidAtom == null) {
+					throw new StructureBuildingException("Unable to find locanted atom for anhydride formation");
+				}
+			}
+			else {
+				polyacidAtom = polyacidAtoms.remove(0);
+			}
+			linkagesToForm.put(entry.getValue(), polyacidAtom);
+		}
+		for (Entry<Atom, Atom> linkage : linkagesToForm.entrySet()) {
+			formAnhydrideLink(anhydrideSmiles, linkage.getKey(), linkage.getValue());
+		}
+	}
+
+	/**
+	 * Removes and returns the acid atom that is attached, directly or via its acid group, to the atom with the given locant
+	 * Returns null if there isn't exactly one such atom
+	 */
+	private Atom removeAcidAtomWithLocant(List<Atom> acidAtoms, String locant) {
+		Atom match = null;
+		for (Atom acidAtom : acidAtoms) {
+			Atom numericLocantAtom = OpsinTools.depthFirstSearchForAtomWithNumericLocant(acidAtom);
+			if (numericLocantAtom != null && numericLocantAtom.hasLocant(locant)) {
+				if (match != null) {
+					return null;
+				}
+				match = acidAtom;
+			}
+		}
+		acidAtoms.remove(match);
+		return match;
 	}
 
 	/**

@@ -75,3 +75,6 @@ propane-1,2,3-triyl acetate propanoate
 3'-chloro-4-fluoroacetophenone
 1,9-butanolide
 2,4-butanolide
+acetic propanoic 2-methylbutanedioic dianhydride
+diacetic propanoic benzene-1,2,4-tricarboxylic trianhydride
+diacetic phthalic anhydride

@@ -3,8 +3,10 @@ package uk.ac.cam.ch.wwmm.opsin;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import javax.xml.stream.XMLStreamConstants;
@@ -477,6 +479,11 @@ class WordRules {
 							}
 						}
 						break;
+					case anhydride:
+						if (wordsInWordRule > 2) {
+							assignAnhydridePositionLocants(wordEls.subList(i, i + wordsInWordRule));
+						}
+						break;
 					case potentialAlcoholEster:
 						if (expectedNumOfComponents != null && expectedNumOfComponents == moleculeEl.getChildCount()) {
 							//don't apply this wordRule if doing so makes the number of components incorrect
@@ -618,6 +625,55 @@ class WordRules {
 				}
 			}
 			return false;
+		}
+
+		/**
+		 * The locants in names like 3,6-diacetic 2-propanoic naphthalene-2,3,6-tricarboxylic trianhydride indicate the acid group of
+		 * the polybasic acid to which each monobasic acid is joined. Moves such locants to the word they apply to.
+		 * This is only done if there is one distinct locant for each of the anhydride linkages
+		 * @param acidWordsAndAnhydride
+		 */
+		private void assignAnhydridePositionLocants(List<Element> acidWordsAndAnhydride) {
+			int lastIndex = acidWordsAndAnhydride.size() - 1;
+			List<Element> multipliers = OpsinTools.getDescendantElementsWithTagName(acidWordsAndAnhydride.get(lastIndex), MULTIPLIER_EL);
+			if (multipliers.size() != 1) {
+				return;
+			}
+			int linkages = Integer.parseInt(multipliers.get(0).getAttributeValue(VALUE_ATR));
+			List<Element> locantEls = new ArrayList<>();
+			Set<String> locants = new HashSet<>();
+			int locantCount = 0;
+			for (Element acidWord : acidWordsAndAnhydride.subList(0, lastIndex)) {
+				Element firstEl = acidWord;
+				while (firstEl.getChildCount() > 0) {
+					firstEl = firstEl.getChild(0);
+				}
+				Element parent = firstEl.getParent();
+				if (!firstEl.getName().equals(LOCANT_EL) || acidWord.getChildCount() != 1 ||
+						!(parent.getName().equals(ROOT_EL) || parent.getName().equals(BRACKET_EL))) {
+					continue;
+				}
+				String[] locantValues = StringTools.removeDashIfPresent(firstEl.getValue()).split(",");
+				Element next = OpsinTools.getNextSibling(firstEl);
+				int expected = next != null && next.getName().equals(MULTIPLIER_EL) ? Integer.parseInt(next.getAttributeValue(VALUE_ATR)) : 1;
+				if (locantValues.length != expected) {
+					continue;//e.g. 1,2-benzenedicarboxylic
+				}
+				locantEls.add(firstEl);
+				locantCount += expected;
+				Collections.addAll(locants, locantValues);
+			}
+			if (locantCount != linkages || locants.size() != linkages) {
+				return;
+			}
+			for (Element locantEl : locantEls) {
+				Element word = locantEl.getParent();
+				while (!word.getName().equals(WORD_EL)) {
+					word = word.getParent();
+				}
+				word.addAttribute(new Attribute(LOCANT_ATR, StringTools.removeDashIfPresent(locantEl.getValue())));
+				locantEl.detach();
+			}
 		}
 
 		private boolean oxidationNumberOrMultiplierIs(Element elementaryAtomEl, Element functionalGroupWord, int expectedVal) throws ParsingException {
