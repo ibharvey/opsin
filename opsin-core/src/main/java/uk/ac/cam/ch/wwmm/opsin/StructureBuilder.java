@@ -746,7 +746,10 @@ class StructureBuilder {
 			}
 			parent = parent.getParent();
 		}
-		if (!multiplied){
+		if (!multiplied && locantForFunctionalTerm.isEmpty() && isImide(words.get(1))) {
+			formCyclicImidesOfPolyacid(words, replacementFragments, rightMostGroup.getFrag());
+		}
+		if (!multiplied && !replacementFragments.isEmpty()){
 			List<Atom> carbonylOxygens = findCarbonylOxygens(rightMostGroup.getFrag(), locantForFunctionalTerm);
 			int replacementsToPerform = Math.min(replacementFragments.size(), carbonylOxygens.size());
 			replaceCarbonylOxygenWithReplacementFragments(words, replacementFragments, carbonylOxygens, replacementsToPerform);
@@ -763,6 +766,49 @@ class StructureBuilder {
 				carbonylOxygens.addAll(findCarbonylOxygens(iterator.previous(), locantForFunctionalTerm));
 			}
 			replaceCarbonylOxygenWithReplacementFragments(words, replacementFragments, carbonylOxygens, replacementFragments.size());
+		}
+	}
+
+	private static boolean isImide(Element functionalWord) {
+		List<Element> functionalGroups = OpsinTools.getDescendantElementsWithTagName(functionalWord, FUNCTIONALGROUP_EL);
+		return functionalGroups.size() == 1 && functionalGroups.get(0).getValue().startsWith("imid");
+	}
+
+	/**
+	 * An imide of a polyacid is cyclic, with the nitrogen replacing the hydroxy groups of two acids (P-66.2)
+	 * e.g. benzene-1,2-dicarboxylic imide, perylene-3,4,9,10-tetracarboxylic diimide
+	 * Does nothing if there are not two carboxylic acids for each imide
+	 * @param words
+	 * @param replacementFragments Emptied if the imides are formed
+	 * @param acidFrag
+	 * @throws StructureBuildingException
+	 */
+	private void formCyclicImidesOfPolyacid(List<Element> words, List<Fragment> replacementFragments, Fragment acidFrag) throws StructureBuildingException {
+		List<Atom> acidAtoms = new ArrayList<>();
+		for (int i = 0; i < acidFrag.getFunctionalAtomCount(); i++) {
+			acidAtoms.add(acidFrag.getFunctionalAtom(i).getAtom());
+		}
+		int imides = replacementFragments.size();
+		if (acidAtoms.size() < imides * 2) {
+			return;
+		}
+		List<Atom[]> linkages = CyclicAcidLinkageFinder.findLinkages(acidAtoms, imides);
+		if (linkages == null) {
+			throw new StructureBuildingException("Unable to determine which acids are involved in imide formation");
+		}
+		for (Atom[] linkage : linkages) {
+			Atom carbonylOxygen = CyclicAcidLinkageFinder.getCarbonylOxygen(linkage[0]);
+			Atom nitrogen = replacementFragments.get(0).getFirstAtom();
+			List<Atom> atomToReplace = new ArrayList<>();
+			atomToReplace.add(carbonylOxygen);
+			replaceCarbonylOxygenWithReplacementFragments(words, replacementFragments, atomToReplace, 1);
+			//C(=N)O to C(=O)N, with the nitrogen then replacing the hydroxy group of the other acid
+			nitrogen.getFirstBond().setOrder(1);
+			linkage[0].getFirstBond().setOrder(2);
+			acidFrag.removeFunctionalAtom(linkage[0]);
+			Atom otherAcidCarbon = linkage[1].getFirstBond().getOtherAtom(linkage[1]);
+			state.fragManager.removeAtomAndAssociatedBonds(linkage[1]);
+			state.fragManager.createBond(nitrogen, otherAcidCarbon, 1);
 		}
 	}
 
@@ -944,7 +990,18 @@ class StructureBuilder {
 				}
 				else{//cyclic anhydride where group has more than 2 acids
 					if (anhydrideLocant ==null){
-						throw new StructureBuildingException("Anhydride formation appears to be ambiguous; More than 2 acids, no locants");
+						List<Atom> acidAtoms = new ArrayList<>();
+						for (int i = 0; i < br1.getFunctionalAtomCount(); i++) {
+							acidAtoms.add(br1.getFunctionalAtom(i));
+						}
+						List<Atom[]> linkages = CyclicAcidLinkageFinder.findLinkages(acidAtoms, numberOfAnhydrideLinkages);
+						if (linkages == null) {
+							throw new StructureBuildingException("Anhydride formation appears to be ambiguous; More than 2 acids, no locants");
+						}
+						for (Atom[] linkage : linkages) {
+							formAnhydrideLink(anhydrideSmiles, linkage[0], linkage[1]);
+						}
+						return;
 					}
 					String[] acidLocants =MATCH_COLONORSEMICOLON.split(StringTools.removeDashIfPresent(anhydrideLocant));
 					if (acidLocants.length != numberOfAnhydrideLinkages){
