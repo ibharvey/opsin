@@ -1486,7 +1486,7 @@ class StructureBuildingMethods {
 						Element nextGroup = nextFrag.getTokenEl();
 						if (nextGroup.getAttribute(ACCEPTSADDITIVEBONDS_ATR) != null && nextGroup.getAttribute(ISAMULTIRADICAL_ATR) != null && (nextFrag.getOutAtomCount()>1|| nextGroup.getAttribute(RESOLVED_ATR) != null && nextFrag.getOutAtomCount()>=1 )){
 							Atom toAtom = nextFrag.getOutAtom(0).getAtom();
-							if (calculateSubstitutableHydrogenAtoms(toAtom) ==0){
+							if (calculateSubstitutableHydrogenAtoms(toAtom) ==0 || isDerivatisedHydroAcylPrefix(frag, nextFrag)){
 								group.addAttribute(new Attribute(RESOLVED_ATR, "yes"));
 								joinFragmentsAdditively(state, frag, nextFrag);//e.g. aminocarbonyl or aminothio
 							}
@@ -1497,7 +1497,7 @@ class StructureBuildingMethods {
 								Element lastGroup = lastFrag.getTokenEl();
 								if (lastGroup.getAttribute(ACCEPTSADDITIVEBONDS_ATR) != null && lastGroup.getAttribute(ISAMULTIRADICAL_ATR) != null && (lastFrag.getOutAtomCount()>1|| lastGroup.getAttribute(RESOLVED_ATR) != null && lastFrag.getOutAtomCount()>=1 )){
 									Atom toAtom = lastFrag.getOutAtom(0).getAtom();
-									if (calculateSubstitutableHydrogenAtoms(toAtom) ==0){
+									if (calculateSubstitutableHydrogenAtoms(toAtom) ==0 || isDerivatisedHydroAcylPrefix(frag, lastFrag)){
 										group.addAttribute(new Attribute(RESOLVED_ATR, "yes"));
 										joinFragmentsAdditively(state, frag, lastFrag);//e.g. hydroxy(sulfanyl)phosphoryl
 									}
@@ -1548,6 +1548,34 @@ class StructureBuildingMethods {
 				}
 			}
 		}
+	}
+
+	/**
+	 * phosphonoyl and its arsenic/antimony analogues have both a hydrogen and two free valencies e.g. HP(=O)<
+	 * Heteroatom prefixes describe acid derivatives, so (as for phosphoryl) use one of the free valencies if the acyl group
+	 * is attached to just one component e.g. (hydroxyphosphonoyl)benzene is HO-PH(=O)-Ph, hydroxy(methylphosphonoyl) is HO-P(CH3)(=O)-
+	 * @param fragToBeJoined
+	 * @param acylFrag
+	 * @return
+	 */
+	private static boolean isDerivatisedHydroAcylPrefix(Fragment fragToBeJoined, Fragment acylFrag) {
+		Element acylGroup = acylFrag.getTokenEl();
+		if (!NONCARBOXYLICACID_TYPE_VAL.equals(acylGroup.getAttributeValue(TYPE_ATR)) || acylFrag.getOutAtomCount() != 2 ||
+				acylFrag.getOutAtom(0).getAtom() != acylFrag.getOutAtom(1).getAtom() || fragToBeJoined.getOutAtomCount() != 1) {
+			return false;
+		}
+		OutAtom outAtom = fragToBeJoined.getOutAtom(0);
+		ChemEl chemEl = outAtom.getAtom().getElement();
+		if (outAtom.getValency() != 1 || !(chemEl.isChalcogen() || chemEl.isHalogen() || chemEl == ChemEl.N)) {
+			return false;
+		}
+		Element el = acylGroup.getParent();
+		Element followingEl = OpsinTools.getNextSibling(el);
+		while (followingEl == null && el.getParent().getName().equals(BRACKET_EL)) {
+			el = el.getParent();
+			followingEl = OpsinTools.getNextSibling(el);
+		}
+		return followingEl != null && followingEl.getAttribute(MULTIPLIER_ATR) == null;
 	}
 
 	/**
