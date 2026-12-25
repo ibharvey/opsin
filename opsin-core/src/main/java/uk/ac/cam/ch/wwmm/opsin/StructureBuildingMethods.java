@@ -1547,6 +1547,10 @@ class StructureBuildingMethods {
 										return;
 									}
 								}
+								else if ((outAtomCount == 1 || group.getAttribute(IMINOLIKE_ATR) != null && isBracketedSubstituentOfFollowingGroup(group.getParent())) &&
+										isBracketedSubstituentOfFollowingGroup(parentSubOrRoot)) {
+									return;//e.g. (acetyloxy)(imino)methyl or (acetyloxy)(iminomethyl)benzene, as compared to (acetyloxy)iminomethyl
+								}
 							}
 							if (group.getAttribute(IMINOLIKE_ATR) != null && levelsToWordEl(group) > levelsToWordEl(nextMultiRadicalGroup)){
 								return;//e.g. imino substitutes ((chloroimino)ethylene)dibenzene
@@ -2623,6 +2627,29 @@ class StructureBuildingMethods {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Is this substituent within its own brackets, and used as a substituent rather than as a linker. This is indicated by the bracket either:
+	 * containing just this substituent, and being followed by something that is not itself a linker e.g. the imino of (imino)methyl
+	 * containing a subsequent group that is not a linker e.g. the imino of (iminomethyl)
+	 * @param substituent
+	 * @return
+	 */
+	private static boolean isBracketedSubstituentOfFollowingGroup(Element substituent) {
+		Element bracket = substituent.getParent();
+		if (!bracket.getName().equals(BRACKET_EL) || IMPLICIT_TYPE_VAL.equals(bracket.getAttributeValue(TYPE_ATR))) {
+			return false;
+		}
+		Element lastGroup = findRightMostGroupInBracket(bracket);
+		if (lastGroup.getParent() == substituent) {
+			Element following = OpsinTools.getNextSibling(bracket);
+			if (following == null) {
+				return false;
+			}
+			lastGroup = findRightMostGroupInSubBracketOrRoot(following);
+		}
+		return lastGroup != null && lastGroup.getAttribute(ISAMULTIRADICAL_ATR) == null;
 	}
 
 	static boolean potentiallyCanSubstitute(Element subBracketOrRoot) {
