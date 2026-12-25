@@ -127,7 +127,7 @@ class FunctionalReplacement {
 			else if (groupValue.equals("hydrazono")){
 				replacementType =PREFIX_REPLACEMENT_TYPE.hydrazono;
 			}
-			else if (groupValue.equals("peroxy")){
+			else if (groupValue.equals("peroxy") || groupValue.equals("dithioperoxy")){
 				replacementType =PREFIX_REPLACEMENT_TYPE.peroxy;
 			}
 			if (replacementType != null) {
@@ -178,7 +178,7 @@ class FunctionalReplacement {
 						if (nextSubOrBracket.getName().equals(SUBSTITUENT_EL)) {
 							continue;
 						}
-						oxygenReplaced = performPeroxyFunctionalReplacement(groupToBeModified, locantEl, numberOfAtomsToReplace);
+						oxygenReplaced = performPeroxyFunctionalReplacement(groupToBeModified, locantEl, numberOfAtomsToReplace, group.getAttributeValue(VALUE_ATR));
 					}
 					else if (replacementType == PREFIX_REPLACEMENT_TYPE.dedicatedFunctionalReplacementPrefix){
 						if (!groupToBeModified.getAttributeValue(TYPE_ATR).equals(NONCARBOXYLICACID_TYPE_VAL)
@@ -723,15 +723,16 @@ class FunctionalReplacement {
 
 
 	/**
-	 * Converts functional oxygen to peroxy e.g. peroxybenzoic acid
+	 * Converts functional oxygen to peroxy e.g. peroxybenzoic acid, or dithioperoxy e.g. 2-dithioperoxydisulfuric acid
 	 * Returns the number of oxygen replaced
 	 * @param groupToBeModified
 	 * @param locantEl
 	 * @param numberOfAtomsToReplace
+	 * @param replacementSmiles The two atoms that replace the oxygen
 	 * @return
 	 * @throws StructureBuildingException
 	 */
-	private int performPeroxyFunctionalReplacement(Element groupToBeModified, Element locantEl, int numberOfAtomsToReplace) throws StructureBuildingException {
+	private int performPeroxyFunctionalReplacement(Element groupToBeModified, Element locantEl, int numberOfAtomsToReplace, String replacementSmiles) throws StructureBuildingException {
 		List<Atom> oxygenAtoms = findFunctionalOxygenAtomsInApplicableSuffixes(groupToBeModified);
 		if (oxygenAtoms.isEmpty()){
 			oxygenAtoms = findEthericOxygenAtomsInGroup(groupToBeModified);
@@ -756,7 +757,9 @@ class FunctionalReplacement {
 			for (int j = 0; j < numberOfAtomsToReplace; j++) {
 				Atom oxygenToReplace = oxygenAtoms.get(j);
 				if (oxygenToReplace.getBondCount()==2){//etheric oxygen
-					Fragment newOxygen = state.fragManager.buildSMILES("O", SUFFIX_TYPE_VAL, NONE_LABELS_VAL);
+					String elementSymbol = replacementSmiles.substring(0, replacementSmiles.length() / 2);
+					oxygenToReplace.setElement(ChemEl.valueOf(elementSymbol));
+					Fragment newOxygen = state.fragManager.buildSMILES(elementSymbol, SUFFIX_TYPE_VAL, NONE_LABELS_VAL);
 					Bond bondToRemove = oxygenToReplace.getFirstBond();
 					Atom atomToAttachTo = bondToRemove.getFromAtom() == oxygenToReplace ?  bondToRemove.getToAtom() :  bondToRemove.getFromAtom();
 					state.fragManager.createBond(atomToAttachTo, newOxygen.getFirstAtom(), 1);
@@ -765,7 +768,7 @@ class FunctionalReplacement {
 					state.fragManager.incorporateFragment(newOxygen, groupToBeModified.getFrag());
 				}
 				else{
-					Fragment replacementFrag = state.fragManager.buildSMILES("OO", SUFFIX_TYPE_VAL, NONE_LABELS_VAL);
+					Fragment replacementFrag = state.fragManager.buildSMILES(replacementSmiles, SUFFIX_TYPE_VAL, NONE_LABELS_VAL);
 					removeOrMoveObsoleteFunctionalAtoms(oxygenToReplace, replacementFrag);
 					state.fragManager.replaceAtomWithAnotherAtomPreservingConnectivity(oxygenToReplace, replacementFrag.getFirstAtom());
 					state.fragManager.incorporateFragment(replacementFrag, groupToBeModified.getFrag());

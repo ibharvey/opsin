@@ -54,6 +54,7 @@
 		<token value="[Sb|5](=O)(O)" outIDs="1,1">stibinico</token>
 
 		<token value="OO" outIDs="1,2" usableAsAJoiner="yes" acceptsAdditiveBonds="yes">peroxy</token><!--Also used in functional replacement-->
+		<token value="SS" outIDs="1,2">dithioperoxy</token><!--Only used in functional replacement-->
 
 		<token value="[NH3+][O-]" outIDs="1,1,1" usableAsAJoiner="yes" acceptsAdditiveBonds="yes">nitroryl</token>
 		<token value="[P|5](=O)[O-]" outIDs="1,1" usableAsAJoiner="yes" acceptsAdditiveBonds="yes">phosphinato</token>

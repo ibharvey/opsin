@@ -89,4 +89,7 @@ benzenecarboperoxothioic OO-acid	InChI=1S/C7H6O2S/c8-9-7(10)6-4-2-1-3-5-6/h1-5,8
 methanesulfonoperoxothioic OO-acid	InChI=1S/CH4O3S2/c1-6(3,5)4-2/h2H,1H3
 propionic acid, pyrrolidineamide	InChI=1S/C7H13NO/c1-2-7(9)8-5-3-4-6-8/h2-6H2,1H3
 propionic acid, piperidineamide	InChI=1S/C8H15NO/c1-2-8(10)9-6-4-3-5-7-9/h2-7H2,1H3
+2-dithioperoxydisulfuric acid	InChI=1S/H2O6S4/c1-9(2,3)7-8-10(4,5)6/h(H,1,2,3)(H,4,5,6)
+sodium hydrogen 2-dithioperoxydisulfate	InChI=1S/Na.H2O6S4/c;1-9(2,3)7-8-10(4,5)6/h;(H,1,2,3)(H,4,5,6)/q+1;/p-1
+2-dithioperoxydiphosphoric acid	InChI=1S/H4O6P2S2/c1-7(2,3)9-10-8(4,5)6/h(H2,1,2,3)(H2,4,5,6)
 pentane(dithioic) acid	InChI=1S/C5H10S2/c1-2-3-4-5(6)7/h2-4H2,1H3,(H,6,7)
