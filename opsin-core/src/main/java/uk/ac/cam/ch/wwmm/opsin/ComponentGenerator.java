@@ -2955,11 +2955,6 @@ class ComponentGenerator {
 		cycloEl.detach();
 	}
 
-	/**Handles special cases in IUPAC nomenclature.
-	 * Benzyl etc.
-	 * @param group The group to look for irregularities in.
-     * @throws ComponentGenerationException
-	 */
 	/**
 	 * Skips functional replacement prefixes that are in front of a non-carboxylic acid e.g. the 2-thio of trihydrogen 2-thiodiphosphate
 	 * @param subOrRoot
@@ -3008,6 +3003,11 @@ class ComponentGenerator {
 		return true;
 	}
 
+	/**Handles special cases in IUPAC nomenclature.
+	 * Benzyl etc.
+	 * @param group The group to look for irregularities in.
+     * @throws ComponentGenerationException
+	 */
 	private void handleGroupIrregularities(Element group) throws ComponentGenerationException {
 		String groupValue =group.getValue();
 
