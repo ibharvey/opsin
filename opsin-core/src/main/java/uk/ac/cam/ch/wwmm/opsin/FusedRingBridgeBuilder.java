@@ -1,12 +1,8 @@
 package uk.ac.cam.ch.wwmm.opsin;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Deque;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static uk.ac.cam.ch.wwmm.opsin.XmlDeclarations.*;
 
@@ -117,8 +113,9 @@ class FusedRingBridgeBuilder {
 	/**
 	 * Lists the atoms of a bridge in the order in which they are numbered, or returns null if this is not known.
 	 * Atoms are numbered from the end attached to the bridgehead with the highest locant towards the other end (P-25.4.4).
-	 * In a cyclic bridge the numbering then carries on around the ring. The order is not determined for cyclic bridges
-	 * where heteroatoms or fusion atoms have to be considered, or that are part of a composite bridge.
+	 * In a cyclic bridge the numbering carries on around the ring in the direction that gives low locants to the heteroatoms,
+	 * and then to the atom at the other end. The order is not determined for cyclic bridges that are fused ring systems
+	 * or part of a composite bridge.
 	 * @param bridge
 	 * @param bridgeAtoms
 	 * @param firstEnd The atom that was attached using the first cited locant
@@ -142,20 +139,34 @@ class FusedRingBridgeBuilder {
 			return null;
 		}
 		for (Atom atom : bridgeAtoms) {
-			if (atom.getElement() != ChemEl.C || countNeighbours(atom, bridgeAtoms) != 2) {
+			if (countNeighbours(atom, bridgeAtoms) != 2) {
 				return null;
 			}
 		}
 		Atom start = startFromLast ? lastEnd : firstEnd;
 		Atom end = startFromLast ? firstEnd : lastEnd;
-		List<Atom> atoms = getShortestPath(start, end, bridgeAtoms);
-		Atom current = end;
+		List<Atom> bestOrder = null;
+		for (Atom neighbour : start.getAtomNeighbours()) {
+			if (bridgeAtoms.contains(neighbour)) {
+				List<Atom> order = getAtomsAroundRing(start, neighbour, bridgeAtoms);
+				if (bestOrder == null || compareOrders(order, bestOrder, end) < 0) {
+					bestOrder = order;
+				}
+			}
+		}
+		return bestOrder;
+	}
+
+	private static List<Atom> getAtomsAroundRing(Atom start, Atom second, List<Atom> bridgeAtoms) {
+		List<Atom> atoms = new ArrayList<>();
+		atoms.add(start);
+		Atom current = second;
 		while (current != null) {
+			atoms.add(current);
 			Atom next = null;
 			for (Atom neighbour : current.getAtomNeighbours()) {
 				if (bridgeAtoms.contains(neighbour) && !atoms.contains(neighbour)) {
 					next = neighbour;
-					atoms.add(next);
 					break;
 				}
 			}
@@ -164,26 +175,22 @@ class FusedRingBridgeBuilder {
 		return atoms;
 	}
 
-	private static List<Atom> getShortestPath(Atom start, Atom end, List<Atom> bridgeAtoms) {
-		Map<Atom, Atom> previous = new HashMap<>();
-		previous.put(start, null);
-		Deque<Atom> toVisit = new ArrayDeque<>();
-		toVisit.add(start);
-		while (!previous.containsKey(end)) {
-			Atom atom = toVisit.removeFirst();
-			for (Atom neighbour : atom.getAtomNeighbours()) {
-				if (bridgeAtoms.contains(neighbour) && !previous.containsKey(neighbour)) {
-					previous.put(neighbour, atom);
-					toVisit.add(neighbour);
-				}
+	/**
+	 * Applies the criteria of P-25.4.4.1. A negative value indicates that order1 is preferred
+	 * @param order1
+	 * @param order2
+	 * @param end
+	 * @return
+	 */
+	private static int compareOrders(List<Atom> order1, List<Atom> order2, Atom end) {
+		for (int i = 0; i < order1.size(); i++) {
+			boolean isHeteroatom1 = order1.get(i).getElement() != ChemEl.C;
+			boolean isHeteroatom2 = order2.get(i).getElement() != ChemEl.C;
+			if (isHeteroatom1 != isHeteroatom2) {
+				return isHeteroatom1 ? -1 : 1;
 			}
 		}
-		List<Atom> path = new ArrayList<>();
-		for (Atom atom = end; atom != null; atom = previous.get(atom)) {
-			path.add(atom);
-		}
-		Collections.reverse(path);
-		return path;
+		return order1.indexOf(end) - order2.indexOf(end);
 	}
 
 	private static int countNeighbours(Atom atom, List<Atom> bridgeAtoms) {
