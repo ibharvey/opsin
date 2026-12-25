@@ -45,9 +45,12 @@ The value of the suffix elements corresponds to the value attribute of the suffi
 		<suffix value="amidinium">amidinium</suffix>
 		<suffix value="amidium">amidium</suffix>
 		<suffix value="amido">amido</suffix>
+		<suffix value="amidylidene">amidylidene</suffix>
 		<suffix value="anilide">anilide</suffix>
 		<suffix value="ate">ate</suffix>
 		<suffix value="hydrazide">hydrazide</suffix>
+		<suffix value="hydrazid-N-ium">hydrazid-N-ium</suffix>
+		<suffix value="hydrazid-N'-ium">hydrazid-N'-ium</suffix>
 		<suffix value="hydrazido">hydrazido</suffix>
 		<suffix value="hydroxamate">hydroxamate</suffix>
 		<suffix value="hydroxamic">hydroxamic</suffix>
@@ -67,6 +70,7 @@ The value of the suffix elements corresponds to the value attribute of the suffi
 		<suffix value="lactone">lactone</suffix>
 		<suffix value="nitrile">nitrile</suffix>
 		<suffix value="nitrilium">nitrilium</suffix>
+		<suffix value="nitriliumyl">nitriliumyl</suffix>
 		<suffix value="nitrolic acid">nitrolic acid</suffix>
 		<suffix value="onaphthone">onaphthone</suffix>
 		<!-- one is handled by hard coding common examples of its use -->
@@ -207,13 +211,18 @@ The value of the suffix elements corresponds to the value attribute of the suffi
 		<suffix value="amidinium">amidinium</suffix>
 		<suffix value="amidium">amidium</suffix>
 		<suffix value="amido">amido</suffix>
+		<suffix value="amidylidene">amidylidene</suffix>
 		<suffix value="amine">amine</suffix>
+		<suffix value="aminediide">aminediide</suffix>
 		<suffix value="aminide">aminide</suffix>
+		<suffix value="aminidyl">aminidyl</suffix>
 		<suffix value="aminium">aminium</suffix>
 		<suffix value="aminiumyl">aminiumyl</suffix>
 		<suffix value="aminiumylidene">aminiumylidene</suffix>
 		<suffix value="aminiumylidyne">aminiumylidyne</suffix>
+		<suffix value="aminoxylium">aminoxylium</suffix>
 		<suffix value="aminyl">amino</suffix>
+		<suffix value="aminylidene">aminylidene</suffix>
 		<suffix value="aminylium">aminylium</suffix>
 		<suffix value="anilide">anilide</suffix>
 		<suffix value="arsonous">arsonous</suffix>
@@ -240,6 +249,8 @@ The value of the suffix elements corresponds to the value attribute of the suffi
 		<suffix value="dicarboximide">dicarboximide</suffix>
 		<suffix value="dicarboximido">dicarboximido</suffix>
 		<suffix value="hydrazide">hydrazide</suffix>
+		<suffix value="hydrazid-N-ium">hydrazid-N-ium</suffix>
+		<suffix value="hydrazid-N'-ium">hydrazid-N'-ium</suffix>
 		<suffix value="hydrazido">hydrazido</suffix>
 		<suffix value="hydrazonic">hydrazonic</suffix>
 		<suffix value="hydroxamate">hydroxamate</suffix>
@@ -253,6 +264,7 @@ The value of the suffix elements corresponds to the value attribute of the suffi
 		<suffix value="imine">imine</suffix>
 		<suffix value="iminide">iminide</suffix>
 		<suffix value="iminium">iminium</suffix>
+		<suffix value="iminiumyl">iminiumyl</suffix>
 		<suffix value="iminyl">iminyl</suffix>
 		<suffix value="iminylium">iminylium</suffix>
 		<suffix value="io">io</suffix>
@@ -262,6 +274,7 @@ The value of the suffix elements corresponds to the value attribute of the suffi
 		<suffix value="lactone">lactone</suffix>
 		<suffix value="nitrile">nitrile</suffix>
 		<suffix value="nitrilium">nitrilium</suffix>
+		<suffix value="nitriliumyl">nitriliumyl</suffix>
 		<suffix value="nitrolic acid">nitrolic acid</suffix>
 		<suffix value="ol">ol</suffix>
 		<suffix value="olate">olate</suffix>

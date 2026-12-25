@@ -42,6 +42,10 @@ sense of this -->
 		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
 		<addgroup SMILES="[*](=O)N" outIDs="3"/>
 	</rule>
+	<rule value="amidylidene">
+		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
+		<addgroup SMILES="[*](=O)N" outIDs="3,3"/>
+	</rule>
 	<rule value="amidrazone">
 		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
 		<addgroup SMILES="[*](=N)NN" labels="/N''/N'/N" /><!--double bond position not actually known-->
@@ -49,8 +53,14 @@ sense of this -->
 	<rule value="amine">
 		<addgroup SMILES="[*]N" />
 	</rule>
+	<rule value="aminediide">
+		<addgroup SMILES="[*][N-2]" />
+	</rule>
 	<rule value="aminide">
 		<addgroup SMILES="[*][NH-]" />
+	</rule>
+	<rule value="aminidyl">
+		<addgroup SMILES="[*][NH-]" outIDs="2"/>
 	</rule>
 	<rule value="aminium">
 		<addgroup SMILES="[*][NH3+]" />
@@ -67,8 +77,14 @@ sense of this -->
 	<rule value="aminylium">
 		<addgroup SMILES="[*][NH+]" />
 	</rule>
+	<rule value="aminylidene">
+		<addgroup SMILES="[*]N" outIDs="2,2"/>
+	</rule>
 	<rule value="amino">
 		<addgroup SMILES="[*]N" outIDs="2"/>
+	</rule>
+	<rule value="aminoxylium">
+		<addgroup SMILES="[*]N[O+]" />
 	</rule>
 	<rule value="anilide">
 		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
@@ -169,6 +185,14 @@ sense of this -->
 		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
 		<addgroup SMILES="[*](=O)NN" labels="//1'/2'"/>
 	</rule>
+	<rule value="hydrazid-N-ium">
+		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
+		<addgroup SMILES="[*](=O)[NH2+]N" labels="//1'/2'"/>
+	</rule>
+	<rule value="hydrazid-N'-ium">
+		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
+		<addgroup SMILES="[*](=O)N[NH3+]" labels="//1'/2'"/>
+	</rule>
 	<rule value="hydrazido">
 		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
 		<addgroup SMILES="[*](=O)NN" labels="//1'/2'" outIDs="4"/>
@@ -258,6 +282,9 @@ sense of this -->
 	<rule value="iminium">
 		<addgroup SMILES="[*]=[NH2+]"/>
 	</rule>
+	<rule value="iminiumyl">
+		<addgroup SMILES="[*]=[NH2+]" outIDs="2"/>
+	</rule>
 	<rule value="iminyl">
 		<addgroup SMILES="[*]=N" outIDs="2"/>
 	</rule>
@@ -296,6 +323,10 @@ sense of this -->
 	<rule value="nitrilium">
 		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
 		<addgroup SMILES="[*]#[NH+]"/>
+	</rule>
+	<rule value="nitriliumyl">
+		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>
+		<addgroup SMILES="[*]#[NH+]" outIDs="2"/>
 	</rule>
 	<rule value="nitrolic acid">
 		<addSuffixPrefixIfNonePresentAndCyclic SMILES="C"/>

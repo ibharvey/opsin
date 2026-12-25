@@ -4,17 +4,22 @@
 	<tokenList tagname="suffix" type="inline" symbol="i">
 		<token value="oyl" additionalValue="aldehyde">aldehydoyl</token>
 		<token value="amido">amido|amidyl</token>
+		<token value="amidylidene">amidylidene|amidyliden</token>
+		<token value="aminidyl">aminidyl</token>
 		<token value="aminiumyl">aminiumyl</token>
 		<token value="aminiumylidene">aminiumylidene|aminiumyliden</token>
 		<token value="aminiumylidyne">aminiumylidyne|aminiumylidyn</token>
 		<token value="aminyl">aminyl</token>
+		<token value="aminylidene">aminylidene|aminyliden</token>
 		<token value="oyl" additionalValue="amide">amoyl</token>
 		<token value="oyl" additionalValue="anilide">aniloyl</token>
 		<token value="carbonimidoyl">carbonimidoyl</token>
 		<token value="carbonyl">carbonyl</token>
 		<token value="hydrazido">hydrazido</token>
 		<token value="io">io</token>
+		<token value="iminiumyl">iminiumyl</token>
 		<token value="iminyl">iminyl</token>
+		<token value="nitriliumyl">nitriliumyl</token>
 		<token value="oximino">oximino</token>
 		<token value="oxy">oxy</token>
 		<token value="oyl">oyl</token>
@@ -52,13 +57,16 @@
 		<token value="amido">amido|amidyl</token>
 		<token value="carbonyl">carbonyl</token>
 		<token value="hydrazido">hydrazido</token>
+		<token value="nitriliumyl">nitriliumyl</token>
 		<token value="oxy">oxy</token>
 		<token value="oyl">oyl</token>
 	</tokenList>
 
 	<tokenList tagname="suffix" type="inline" symbol="Û"><!--inline suffixes allowing infixes and suffix prefixes-->
 		<token value="amido">amido|amidyl</token>
+		<token value="amidylidene">amidylidene|amidyliden</token>
 		<token value="hydrazido">hydrazido</token>
+		<token value="nitriliumyl">nitriliumyl</token>
 		<token value="oyl">oyl</token>
 	</tokenList>
 

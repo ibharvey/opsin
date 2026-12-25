@@ -5,8 +5,10 @@
 <!--not allowed to be prefixed by carbo(x)/sulfon etc. Can be locanted to any position-->
 	<tokenList tagname="suffix" type="root" symbol="s">
 		<token value="amine">amine|amin</token>
+		<token value="aminediide">aminediide|aminediid</token>
 		<token value="aminide">aminide|aminid</token>
 		<token value="aminium">aminium</token>
+		<token value="aminoxylium">aminoxylium</token>
 		<token value="aminylium">aminylium</token>
 		<token value="carbonylium">carbonylium</token>
 		<token value="carboxamide">carboxyamide|carboxyamid</token><!--non-standard variant of carboxamide-->
@@ -88,6 +90,8 @@ al is allowed on standardGroup/aminoAcids but not on acidStems c.f. acetal != ac
 		<token value="amidylium">amidylium</token>
 		<token value="ate">ate|at</token>
 		<token value="hydrazide">hydrazide|hydrazid</token>
+		<token value="hydrazid-N-ium">hydrazid-n-ium</token>
+		<token value="hydrazid-N'-ium">hydrazid-n'-ium</token>
 		<token value="hydroxamic">hydroxamic|hydroxamicacid|hydroxamic acid</token>
 		<token value="hydroxamate">hydroxamate|hydroxamat</token>
 		<token value="ic">ic|icacid|ic acid</token>
