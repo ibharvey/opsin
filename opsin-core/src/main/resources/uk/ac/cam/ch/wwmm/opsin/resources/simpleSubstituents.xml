@@ -540,6 +540,11 @@
 		<token value="-[Te-]">tellurido</token>
 	</tokenList>
 
+<!--Indicates a radical centre rather than a group: a hydrogen is removed (IUPAC 2013 P-71.5) -->
+	<tokenList tagname="group" type="substituent" subType="radicalPrefix" symbol="x">
+		<token value="-*">ylo</token>
+	</tokenList>
+
 	<tokenList tagname="group" type="substituent" subType="perhalogeno" symbol="x">
 		<token value="-[F|1]">perfluoro</token>
 		<token value="-[Br|1]">perbromo</token>

@@ -64,6 +64,7 @@ class StructureBuilder {
 		List<Element> groupElements = OpsinTools.getDescendantElementsWithTagName(molecule, GROUP_EL);
 		processSpecialCases(groupElements);
 		processOxidationNumbers(groupElements);
+		convertRadicalPrefixesToOutAtoms(groupElements);
 		state.fragManager.convertSpareValenciesToDoubleBonds();
 		state.fragManager.checkValencies();
 		
@@ -2595,6 +2596,27 @@ class StructureBuilder {
 		return matchingElements;
 	}
 	
+	/**
+	 * Prefixes that indicate a radical centre (ylo) are substituted as if they were a monovalent atom.
+	 * Once this has been done, the atom is replaced by an outAtom on the atom to which it was connected
+	 * @param groups
+	 * @throws StructureBuildingException
+	 */
+	private void convertRadicalPrefixesToOutAtoms(List<Element> groups) throws StructureBuildingException {
+		for (Element group : groups) {
+			if (!RADICALPREFIX_SUBTYPE_VAL.equals(group.getAttributeValue(SUBTYPE_ATR))) {
+				continue;
+			}
+			Atom placeholder = group.getFrag().getFirstAtom();
+			if (placeholder.getBondCount() != 1) {
+				throw new StructureBuildingException(group.getValue() + " must be a prefix to the group with the radical centre");
+			}
+			Atom radicalCentre = placeholder.getAtomNeighbours().get(0);
+			state.fragManager.removeAtomAndAssociatedBonds(placeholder);
+			radicalCentre.getFrag().addOutAtom(radicalCentre, 1, true);
+		}
+	}
+
 	private void convertOutAtomsToAttachmentAtoms(Fragment uniFrag) throws StructureBuildingException {
 		int outAtomCount = uniFrag.getOutAtomCount();
 		for (int i = outAtomCount -1; i >=0; i--) {

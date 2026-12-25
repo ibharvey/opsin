@@ -535,6 +535,9 @@ class XmlDeclarations {
 	static final String OUSICATOM_SUBTYPE_VAL ="ousIcAtom";
 	/**A term indicating replacement of all substitutable hydrogens by a halogen e.g. "perchloro" */
 	static final String PERHALOGENO_SUBTYPE_VAL ="perhalogeno";
+	
+	/**A prefix that indicates a radical centre e.g. ylo*/
+	static final String RADICALPREFIX_SUBTYPE_VAL ="radicalPrefix";
 	/**The simplified skeleton of a phane e.g. "phan" in "cyclohexaphane" */
 	static final String PHANE_SUBTYPE_VAL = "phane";
 	/** phospho and other very related substituents. Strongly prefer forming bonds to hydroxy groups */
