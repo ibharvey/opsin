@@ -131,6 +131,23 @@ public class ComponentGeneration_StereochemistryTest {
 	}
 	
 	@Test
+	public void testLocantedSeqCis() throws ComponentGenerationException {
+		Element substituent = new GroupingEl(SUBSTITUENT_EL);
+		Element stereochem = new TokenEl(STEREOCHEMISTRY_EL, "(5seqCis)");
+		stereochem.addAttribute(new Attribute(TYPE_ATR, STEREOCHEMISTRYBRACKET_TYPE_VAL));
+		substituent.addChild(stereochem);
+		processStereochemistry(substituent);
+
+		List<Element> children = substituent.getChildElements();
+		assertEquals(1, children.size());
+		Element newStereochemistryEl = children.get(0);
+		assertEquals(STEREOCHEMISTRY_EL, newStereochemistryEl.getName());
+		assertEquals("5", newStereochemistryEl.getAttributeValue(LOCANT_ATR));
+		assertEquals("seqCis", newStereochemistryEl.getAttributeValue(VALUE_ATR));
+		assertEquals(E_OR_Z_TYPE_VAL, newStereochemistryEl.getAttributeValue(TYPE_ATR));
+	}
+	
+	@Test
 	public void testMultipleRorSorEorZ() throws ComponentGenerationException {
 		Element substituent = new GroupingEl(SUBSTITUENT_EL);
 		Element stereochem = new TokenEl(STEREOCHEMISTRY_EL, "(NZ,2E,R)");
