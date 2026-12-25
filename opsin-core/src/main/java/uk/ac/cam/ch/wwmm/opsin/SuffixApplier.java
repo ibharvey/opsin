@@ -325,8 +325,8 @@ class SuffixApplier {
 	}
 	
 	/**
-	 * A suffix that is doubly bonded to a mancude ring requires added hydrogen, hence the (2H) in e.g. isoquinolin-1-(2H)imine
-	 * is far more likely to be added hydrogen than an isotopic modification
+	 * A suffix that is doubly bonded to a mancude ring, or is bonded to a heteroatom of it, requires added hydrogen, hence the (2H) in
+	 * e.g. isoquinolin-1-(2H)imine or quinoline-1-(2H)carboxylic acid is far more likely to be added hydrogen than an isotopic modification
 	 * @param group
 	 * @param suffix
 	 * @param isotopeSpecification
@@ -335,14 +335,21 @@ class SuffixApplier {
 	private static void checkIsotopeIsNotAddedHydrogen(Element group, Element suffix, Element isotopeSpecification) throws StructureBuildingException {
 		IsotopeSpecification isotopeSpec = IsotopeSpecificationParser.parseIsotopeSpecification(isotopeSpecification);
 		if (isotopeSpec.getChemEl() != ChemEl.H || isotopeSpec.getLocants() != null || isotopeSpec.isCountGiven() ||
-				suffix.getFrag().getFirstAtom().getIncomingValency() < 2 ||
 				!group.getParent().getChildElements(ADDEDHYDROGEN_EL).isEmpty()) {
 			return;
 		}
-		for (Atom atom : group.getFrag()) {
-			if (atom.hasSpareValency()) {
-				throw new StructureBuildingException("Unclear whether " + isotopeSpecification.getValue() + " is added hydrogen or an isotopic modification");
+		boolean addedHydrogenRequired = false;
+		if (suffix.getFrag().getFirstAtom().getIncomingValency() >= 2) {
+			for (Atom atom : group.getFrag()) {
+				addedHydrogenRequired |= atom.hasSpareValency();
 			}
+		}
+		else if (suffix.getAttribute(LOCANT_ATR) != null) {
+			Atom atom = group.getFrag().getAtomByLocant(suffix.getAttributeValue(LOCANT_ATR));
+			addedHydrogenRequired = atom != null && atom.getElement() != ChemEl.C && atom.hasSpareValency();
+		}
+		if (addedHydrogenRequired) {
+			throw new StructureBuildingException("Unclear whether " + isotopeSpecification.getValue() + " is added hydrogen or an isotopic modification");
 		}
 	}
 
