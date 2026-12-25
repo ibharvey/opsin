@@ -42,10 +42,11 @@ class FusedRingBuilder {
 	 * @throws StructureBuildingException
 	 */
 	static void processFusedRings(BuildState state, Element subOrRoot) throws  StructureBuildingException {
-		List<Element> groups = subOrRoot.getChildElements(GROUP_EL);
-		if (groups.size() < 2){
+		if (subOrRoot.getChildElements(GROUP_EL).size() < 2){
 			return;//nothing to fuse
 		}
+		FusionNomenclatureExpander.expandEnclosedComponents(state, subOrRoot);
+		List<Element> groups = subOrRoot.getChildElements(GROUP_EL);
 		List<Element> groupsInFusedRing =new ArrayList<>();
 		for (int i = groups.size()-1; i >=0; i--) {//group groups into fused rings
 			Element group =groups.get(i);
@@ -117,6 +118,10 @@ class FusedRingBuilder {
 				parentFragments.add(copyOfParentRing);
 				componentFragments.add(copyOfParentRing);
 			}
+		}
+
+		if (numberOfParents == 1) {
+			FusionNomenclatureExpander.removeCumulativePrimes(nameComponents);
 		}
 
 		/*The indice from nameComponents to use next. Work from right to left i.e. starts at nameComponents.size()-1*/
@@ -195,8 +200,8 @@ class FusedRingBuilder {
 							int numberOfPrimes = StringTools.countTerminalPrimes(fusionDescriptors[j].split(",")[0]);
 							//note that this is the number of primes on the parent ring. So would expect the child ring and hence the fusionLevel to be 1 higher
 							if (numberOfPrimes + 1 != fusionLevel){
-								if (numberOfPrimes + 2 == fusionLevel){//ring could be in previous fusion level e.g. the benzo in benzo[10,11]phenanthro[2',3',4',5',6':4,5,6,7]chryseno[1,2,3-bc]coronene
-									fusionLevel--;
+								if (numberOfPrimes + 1 < fusionLevel){//ring could be in previous fusion level e.g. the benzo in benzo[10,11]phenanthro[2',3',4',5',6':4,5,6,7]chryseno[1,2,3-bc]coronene
+									fusionLevel = numberOfPrimes + 1;
 								}
 								else{
 									throw new StructureBuildingException("Incorrect number of primes in fusion bracket: " +fusionDescriptors[j]);
@@ -232,8 +237,8 @@ class FusedRingBuilder {
 						//determine number of primes in fusor and hence determine fusion level
 						int numberOfPrimes = -j + StringTools.countTerminalPrimes(fusionDescriptors[j].split(",")[0]);
 						if (numberOfPrimes != fusionLevel){
-							if (fusionLevel == numberOfPrimes +1){
-								fusionLevel--;
+							if (numberOfPrimes > 0 && numberOfPrimes < fusionLevel){
+								fusionLevel = numberOfPrimes;
 							}
 							else{
 								throw new StructureBuildingException("Incorrect number of primes in fusion bracket: " +fusionDescriptors[j]);
