@@ -873,6 +873,11 @@ class StructureBuildingMethods {
 			atomLoop: for (int i = atomsToFormTripleBondsBetween.size()-1; i >=0; i = i-2) {//two atoms will have a triple bond formed betwen them
 				Atom a = atomsToFormTripleBondsBetween.get(i);
 				List<Atom> neighbours = a.getAtomNeighbours();
+				if (formAllene(a, atomsToFormTripleBondsBetween)) {//e.g. 6,7,7,8-tetradehydro
+					atomsToFormTripleBondsBetween.remove(i);
+					i++;//only one atom was removed
+					continue;
+				}
 				for (Atom neighbour : neighbours) {
 					if (atomsToFormTripleBondsBetween.contains(neighbour)){
 						atomsToFormTripleBondsBetween.remove(i);
@@ -889,6 +894,36 @@ class StructureBuildingMethods {
 		}
 	}
 	
+	/**
+	 * If the hydrogens removed from an acyclic atom can only have been for double bonds to both of its neighbours, forms these
+	 * @param atom
+	 * @param atomsWithTwoHydrogenRemoved
+	 * @return
+	 */
+	private static boolean formAllene(Atom atom, List<Atom> atomsWithTwoHydrogenRemoved) {
+		if (atom.getAtomIsInACycle()) {
+			return false;
+		}
+		List<Atom> unsaturatedNeighbours = new ArrayList<>();
+		for (Atom neighbour : atom.getAtomNeighbours()) {
+			if (atomsWithTwoHydrogenRemoved.contains(neighbour)) {
+				return false;
+			}
+			if (neighbour.hasSpareValency()) {
+				unsaturatedNeighbours.add(neighbour);
+			}
+		}
+		if (unsaturatedNeighbours.size() != 2) {
+			return false;
+		}
+		atom.setSpareValency(false);
+		for (Atom neighbour : unsaturatedNeighbours) {
+			atom.getBondToAtom(neighbour).setOrder(2);
+			neighbour.setSpareValency(false);
+		}
+		return true;
+	}
+
 	/**
 	 * Replaces the specified heteroatom at the specified locant with carbon
 	 * @param state 
