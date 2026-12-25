@@ -395,6 +395,16 @@ public class StereochemistryTest {
 	}
 
 	@Test
+	public void globalRacOrRelAppliesToStatedDescriptors() throws StructureBuildingException {
+		//the undefined stereocentres are left as such
+		assertEnhancedStereo("rac-1-[(1R,2R)-1,2-dibromo-4-chlorocyclopentyl]piperidine", 2, 0, 0);
+		assertEnhancedStereo("rel-1-[(1R,2R)-1,2-dibromo-4-chlorocyclopentyl]piperidine", 0, 2, 0);
+		assertEnhancedStereo("rac-1-[(1R,2R)-1,2-dibromo-4,4,5-trichloro-3-fluorocyclopentyl]piperidine", 2, 0, 0);
+		assertEquals(n2s.parseChemicalName("1-[(1R,2R)-1,2-dibromo-4-chlorocyclopentyl]piperidine").getSmiles(),
+				n2s.parseChemicalName("rac-1-[(1R,2R)-1,2-dibromo-4-chlorocyclopentyl]piperidine").getSmiles());
+	}
+
+	@Test
 	public void onlyApplyRacToPostfix() throws StructureBuildingException {
 		assertEnhancedStereo("alanyl-rac-alanine", 1, 0, 1);
 	}
