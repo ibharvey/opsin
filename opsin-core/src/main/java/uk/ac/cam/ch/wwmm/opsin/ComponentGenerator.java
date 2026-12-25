@@ -1504,6 +1504,13 @@ class ComponentGenerator {
 				}
 			}
 		}
+		if (peroxo == null && suffix != null && acidSymbolsOrWord.getName().equals(ACIDWORD_EL) &&
+				bracketed && (suffix.getValue().equals("ic") || suffix.getValue().equals("ous"))) {
+			//e.g. pentane(dithioic) acid
+			suffix.setValue(suffix.getValue() + " acid");
+			acidSymbolsOrWord.detach();
+			return;
+		}
 		if (peroxo == null || suffix == null) {
 			throw new ComponentGenerationException("The word acid may only be separated from a peroxo suffix by a bracket");
 		}
