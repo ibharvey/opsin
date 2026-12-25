@@ -238,6 +238,7 @@ class XmlDeclarations {
 
 	/**Set on a natural product when ent- applies to it, hence alpha/beta have the opposite of their normal meaning*/
 	static final String ENANTIOMER_ATR="enantiomer";
+
 	/**The elements and count of a chain of alternating heteroatoms that will be placed on a ring system
 	 * Syntax: SMILES of element cited first,SMILES of element cited last,number of atoms of the element cited first */
 	static final String ALTERNATINGHETEROATOMS_ATR = "alternatingHeteroatoms";
