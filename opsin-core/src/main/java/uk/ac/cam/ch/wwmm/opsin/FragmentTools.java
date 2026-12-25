@@ -477,6 +477,74 @@ class FragmentTools {
 	}
 
 
+	/**
+	 * Finds an interior atom of a fused ring system using a locant of the form 3a^1 (P-25.3.3.3.2)
+	 * The superscript is the number of bonds between the interior atom and the closest peripheral atom,
+	 * and the locant before it is that of this peripheral atom. If there is a choice this is the peripheral atom with the lowest locant
+	 * @param frag
+	 * @param peripheralLocant
+	 * @param distance
+	 * @return null if there is no such atom
+	 */
+	static Atom getInteriorAtom(Fragment frag, String peripheralLocant, int distance) {
+		Atom peripheralAtom = frag.getAtomByLocant(peripheralLocant);
+		if (peripheralAtom == null) {
+			return null;
+		}
+		String primes = peripheralLocant.substring(peripheralLocant.length() - StringTools.countTerminalPrimes(peripheralLocant));
+		List<Atom> atoms = new ArrayList<>();//of the ring system that the locant refers to, ordered by locant
+		for (Atom atom : frag) {
+			String locant = atom.getFirstLocant();
+			if (atom.getAtomIsInACycle() && locant != null && MATCH_NUMERIC_LOCANT.matcher(locant).matches() &&
+					locant.substring(locant.length() - StringTools.countTerminalPrimes(locant)).equals(primes)) {
+				atoms.add(atom);
+			}
+		}
+		if (atoms.isEmpty()) {
+			return null;
+		}
+		Collections.sort(atoms, new SortByLocants());
+		//interior atoms are numbered after the peripheral atoms, the last of which is bonded to the first
+		int lastPeripheral = -1;
+		for (int i = 2; i < atoms.size(); i++) {
+			if (atoms.get(0).getBondToAtom(atoms.get(i)) != null) {
+				if (lastPeripheral != -1) {
+					return null;
+				}
+				lastPeripheral = i;
+			}
+		}
+		if (lastPeripheral == -1) {
+			return null;
+		}
+		List<Atom> interiorAtoms = new ArrayList<>(atoms.subList(lastPeripheral + 1, atoms.size()));
+		Map<Atom, Atom> closestPeripheralAtom = new HashMap<>();
+		List<Atom> previousShell = new ArrayList<>(atoms.subList(0, lastPeripheral + 1));
+		for (Atom atom : previousShell) {
+			closestPeripheralAtom.put(atom, atom);
+		}
+		Atom result = null;
+		for (int i = 1; i <= distance; i++) {
+			List<Atom> shell = new ArrayList<>();
+			for (Atom atom : previousShell) {//as this is in locant order the lowest peripheral locant is found first
+				for (Atom neighbour : atom.getAtomNeighbours()) {
+					if (interiorAtoms.contains(neighbour) && !closestPeripheralAtom.containsKey(neighbour)) {
+						closestPeripheralAtom.put(neighbour, closestPeripheralAtom.get(atom));
+						shell.add(neighbour);
+						if (i == distance && closestPeripheralAtom.get(neighbour) == peripheralAtom) {
+							if (result != null) {
+								return null;//ambiguous
+							}
+							result = neighbour;
+						}
+					}
+				}
+			}
+			previousShell = shell;
+		}
+		return result;
+	}
+
 	static void splitOutAtomIntoValency1OutAtoms(OutAtom outAtom) {
 		Fragment frag =outAtom.getAtom().getFrag();
 		for (int i = 1; i < outAtom.getValency(); i++) {

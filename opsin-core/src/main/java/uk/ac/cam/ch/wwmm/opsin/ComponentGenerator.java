@@ -85,6 +85,7 @@ class ComponentGenerator {
 	private static final Pattern MATCH_CHALCOGEN_PAIR = Pattern.compile("(O|S|Se|Te)(O|S|Se|Te)-?");
 	private static final Pattern matchAxialStereo = Pattern.compile("[MPmp]|Ra|Sa|Sp|Rp");
 	private static final Pattern matchLambdaConvention = Pattern.compile("(\\S+)?lambda\\D*(\\d+)\\D*", Pattern.CASE_INSENSITIVE);
+	private static final Pattern matchDeltaConvention = Pattern.compile("(\\S+)?delta\\D*(\\d+)\\D*", Pattern.CASE_INSENSITIVE);
 	private static final Pattern matchHdigit =Pattern.compile("H\\d");
 	private static final Pattern matchNonDigit =Pattern.compile("\\D+");
 	private static final Pattern matchAddedHydrogenLocantBracket = Pattern.compile("[1-9][0-9]*(\\^[1-9][0-9]*)?[a-g]?'*H(,[1-9][0-9]*(\\^[1-9][0-9]*)?[a-g]?'*H)*", Pattern.CASE_INSENSITIVE);
@@ -128,6 +129,7 @@ class ComponentGenerator {
 			processInfixes(subOrRoot);
 			processSuffixPrefixes(subOrRoot);
 			markUnsaturatorsAfterBrackets(subOrRoot);
+			processDeltaConvention(subOrRoot);
 			processLambdaConvention(subOrRoot);
 			processIsotopesOnHydroPrefixes(subOrRoot);
 		}
@@ -1787,6 +1789,39 @@ class ComponentGenerator {
 	}
 
 	/**
+	 * Splits the delta convention into an element per locant e.g. 8delta2 or 2lambda4delta2
+	 * @param subOrRoot
+	 * @throws ComponentGenerationException
+	 */
+	private void processDeltaConvention(Element subOrRoot) throws ComponentGenerationException {
+		for (Element deltaConventionEl : subOrRoot.getChildElements(DELTACONVENTION_EL)) {
+			Element insertionPoint = deltaConventionEl;
+			for (String deltaValue : StringTools.removeDashIfPresent(deltaConventionEl.getValue()).split(",")) {
+				Matcher m = matchDeltaConvention.matcher(deltaValue);
+				if (!m.matches()) {
+					throw new ComponentGenerationException("OPSIN bug: malformed delta convention: " + deltaValue);
+				}
+				String locant = m.group(1);
+				if (locant == null) {//the locant is shared with the preceding lambda
+					Element lambda = OpsinTools.getPreviousSibling(deltaConventionEl);
+					if (lambda != null && lambda.getName().equals(LAMBDACONVENTION_EL)) {
+						String[] lambdaValues = StringTools.removeDashIfPresent(lambda.getValue()).split(",");
+						Matcher lambdaMatcher = matchLambdaConvention.matcher(lambdaValues[lambdaValues.length - 1]);
+						if (lambdaMatcher.matches()) {
+							locant = lambdaMatcher.group(1);
+							insertionPoint = lambda;
+						}
+					}
+				}
+				if (locant == null) {
+					throw new ComponentGenerationException("Locant not found for delta convention: " + deltaValue);
+				}
+				Element newDelta = new TokenEl(DELTACONVENTION_EL, deltaValue);
+				newDelta.addAttribute(new Attribute(LOCANT_ATR, fixLocantCapitalisation(locant)));
+				newDelta.addAttribute(new Attribute(VALUE_ATR, m.group(2)));
+				OpsinTools.insertBefore(insertionPoint, newDelta);
+			}
+			deltaConventionEl.detach();
 		}
 	}
 

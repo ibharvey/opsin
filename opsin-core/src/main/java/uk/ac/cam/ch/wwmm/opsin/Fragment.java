@@ -172,6 +172,10 @@ class Fragment implements Iterable<Atom> {
 				return a;
 			}
 		}
+		m = MATCH_INTERIOR_ATOM_LOCANT.matcher(locant);
+		if (m.matches()) {//e.g. 3a^1
+			return FragmentTools.getInteriorAtom(this, m.group(1), Integer.parseInt(m.group(2)));
+		}
 		return null;
 	}
 

@@ -120,3 +120,5 @@ benzo[4,5]thieno[3',2'-b]pyridine
 9,10-benzenoanthracene
 9,10-[1,1]benzenoanthracene
 9,10-dihydro-9,10-[1,2]furanoanthracene
+8delta3-benzo[9]annulene
+4a^1H-phenalene

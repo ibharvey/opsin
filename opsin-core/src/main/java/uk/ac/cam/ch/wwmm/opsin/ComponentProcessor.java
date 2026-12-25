@@ -226,6 +226,7 @@ class ComponentProcessor {
 
 			for (Element subOrRoot : substituentsAndRoot) {
 				applyLambdaConvention(subOrRoot);
+				applyDeltaConvention(subOrRoot);
 				handleMultiRadicals(subOrRoot);
 			}
 
@@ -4314,6 +4315,33 @@ class ComponentProcessor {
 				frag.getFirstAtom().setLambdaConventionValency(Integer.parseInt(lambdaConventionEl.getAttributeValue(LAMBDA_ATR)));
 			}
 			lambdaConventionEl.detach();
+		}
+	}
+
+	/**
+	 * Applies the delta convention (P-25.7.2) e.g. 8delta2-benzo[9]annulene, where atom 8 has two double bonds in the ring
+	 * @param subOrRoot
+	 * @throws StructureBuildingException
+	 */
+	private void applyDeltaConvention(Element subOrRoot) throws StructureBuildingException {
+		for (Element deltaConventionEl : subOrRoot.getChildElements(DELTACONVENTION_EL)) {
+			Fragment frag = subOrRoot.getFirstChildElement(GROUP_EL).getFrag();
+			Atom atom = frag.getAtomByLocantOrThrow(deltaConventionEl.getAttributeValue(LOCANT_ATR));
+			int doubleBonds = Integer.parseInt(deltaConventionEl.getAttributeValue(VALUE_ATR));
+			List<Bond> bonds = atom.getBonds();
+			if (doubleBonds != 2 || bonds.size() != 2 || !atom.hasSpareValency()) {
+				throw new StructureBuildingException("Unsupported use of the delta convention: " + deltaConventionEl.getValue());
+			}
+			for (Bond bond : bonds) {
+				Atom neighbour = bond.getOtherAtom(atom);
+				if (!neighbour.hasSpareValency() || bond.getOrder() != 1) {
+					throw new StructureBuildingException("Unable to form the double bonds specified by the delta convention: " + deltaConventionEl.getValue());
+				}
+				bond.setOrder(2);
+				neighbour.setSpareValency(false);
+			}
+			atom.setSpareValency(false);
+			deltaConventionEl.detach();
 		}
 	}
 

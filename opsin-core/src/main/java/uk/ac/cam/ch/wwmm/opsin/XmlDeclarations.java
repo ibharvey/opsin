@@ -87,6 +87,9 @@ class XmlDeclarations {
 	/**Used by the ComponentGenerator to modify alkanes into cycloalkanes*/
 	static final String CYCLO_EL ="cyclo";
 
+	/** The number of double bonds at a ring atom e.g. 8delta2*/
+	static final String DELTACONVENTION_EL ="deltaConvention";
+
 	/** A delta used to indicate the position of a double bond in older nomenclature*/
 	static final String DELTA_EL ="delta";
 

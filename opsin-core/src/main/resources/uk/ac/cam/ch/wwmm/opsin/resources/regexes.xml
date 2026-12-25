@@ -178,6 +178,7 @@ does not define a CFG.
 	<regex name="%iupacHydrogenIsotopeWithoutCount%" value="Ŷ"/>
 	<regex name="%notInBracketsAfterLocant%" value="ŷ"/>
 	<regex name="%firstRingAtom%" value="ž"/>
+	<regex name="%deltaConvention%" value="š"/>
 	<regex name="%cyclicBridgeStem%" value="ż"/>
 	<regex name="%divalentPartOfBridge%" value="ź"/>
 
@@ -261,7 +262,7 @@ does not define a CFG.
 	<regex name="%compositeBridge%" value ="(%structuralOpenBracket%(%simpleBridge%|%cyclicBridge%|%divalentPartOfBridge%){2,}%structuralCloseBracket%)"/><!--e.g. (epoxymethano)-->
 	<regex name="%ringBridge%" value ="((%locantGroupNoStartingHyphen%|%colonOrSemiColonDelimitedLocant%?%multiplierNotGroup%)?%simpleBridge%%hyphen%?|(%locantGroupNoStartingHyphen%|%colonOrSemiColonDelimitedLocant%%multiplier%)(%cyclicBridge%|%compositeBridge%)%hyphen%?)"/>
 	<regex name="%ring_CanStartWithHydro_NonDetachableFeatures%" value="(%hydroGroup%*%bracketedIupacIsotope%?(%bigCapitalH%|%lambdaConvention%|%heteroReplacement%|%subtractivePrefixGroup%|%ringBridge%)*)"/><!--bigCapitalH before lambdaConvention is preferred. Expected ordering often varies between IUPAC/CAS/Beilstein so be lenient-->
-	<regex name="%ringNonDetachableFeatures%" value="(%bracketedIupacIsotope%?((%bigCapitalH%|%lambdaConvention%|%heteroReplacement%)%ringBridge%*)*%locantGroupNoStartingHyphen%?)"/><!--last locant is an indirect locant for suffixes. Be careful to avoid ambiguity with detachable ring bridges-->
+	<regex name="%ringNonDetachableFeatures%" value="(%bracketedIupacIsotope%?((%bigCapitalH%|%lambdaConvention%%deltaConvention%?|%deltaConvention%|%heteroReplacement%)%ringBridge%*)*%locantGroupNoStartingHyphen%?)"/><!--last locant is an indirect locant for suffixes. Be careful to avoid ambiguity with detachable ring bridges-->
 	<regex name="%acyclicNonDetachableFeatures%" value="(%bracketedIupacIsotope%?%heteroReplacement%*%lambdaConvention%?%locantGroupNoStartingHyphen%?)"/><!--last locant is an indirect locant for suffixes-->
 
 	<!--Terms with optionally bracketed locants building to an analogous term to ring_CanStartWithHydro_NonDetachableFeatures -->
