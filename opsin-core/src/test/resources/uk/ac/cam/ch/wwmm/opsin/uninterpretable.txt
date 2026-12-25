@@ -96,3 +96,4 @@ di[(2H)hydro]naphthalene
 (1-2H2)propane
 (N-2H3)propanamide
 guanosine 5'-(dihydrogen methylenediphosphonate)
+1D-glucose

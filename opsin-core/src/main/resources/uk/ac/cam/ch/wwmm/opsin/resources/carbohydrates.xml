@@ -139,6 +139,19 @@ NOTE:A suffixAppliesTo is expected on all carbohydrates that may be effected by 
 		<token value="[O-]C(=O)[C@H](O)[C@@H](O)[C@H](O)[C@H](O)C(=O)[O-]" labels="/1//2//3//4//5//6//" functionalIDs="1,14">saccharate|saccharat</token>
 	</tokenList>
 
+	<tokenList tagname="group" type="carbohydrate" subType="cyclitol" symbol="Þ">
+		<!--inositols numbered as in the 1D series i.e. anticlockwise with the hydroxy on C-1 pointing up. If the configuration is not given the 1D numbering is used, as is recommended for myo-inositol derivatives-->
+		<token value="OC1C(O)C(O)C(O)C(O)C1O" labels="/1/2//3//4//5//6/">inositol</token>
+		<token value="O[C@@H]1[C@H](O)[C@H](O)[C@H](O)[C@H](O)[C@@H]1O" labels="/1/2//3//4//5//6/">cis-inositol</token>
+		<token value="O[C@@H]1[C@H](O)[C@H](O)[C@H](O)[C@H](O)[C@H]1O" labels="/1/2//3//4//5//6/">epi-inositol</token>
+		<token value="O[C@@H]1[C@H](O)[C@H](O)[C@H](O)[C@@H](O)[C@H]1O" labels="/1/2//3//4//5//6/">allo-inositol</token>
+		<token value="O[C@@H]1[C@H](O)[C@H](O)[C@@H](O)[C@H](O)[C@H]1O" labels="/1/2//3//4//5//6/">myo-inositol|myoinositol</token>
+		<token value="O[C@@H]1[C@H](O)[C@@H](O)[C@H](O)[C@H](O)[C@H]1O" labels="/1/2//3//4//5//6/">muco-inositol</token>
+		<token value="O[C@@H]1[C@H](O)[C@H](O)[C@@H](O)[C@@H](O)[C@H]1O" labels="/1/2//3//4//5//6/">neo-inositol</token>
+		<token value="O[C@@H]1[C@H](O)[C@@H](O)[C@H](O)[C@@H](O)[C@H]1O" labels="/1/2//3//4//5//6/">chiro-inositol</token>
+		<token value="O[C@@H]1[C@@H](O)[C@H](O)[C@@H](O)[C@H](O)[C@H]1O" labels="/1/2//3//4//5//6/">scyllo-inositol|scylloinositol</token>
+	</tokenList>
+
 	<tokenList tagname="group" type="carbohydrate" subType="ring" symbol="Þ">
 		<!--trivial, cyclic form always (or by default if additionalValue populated). suffixAppliesTo indicates the anomeric position-->
 		<token value="O1C=C[C@@H](O)[C@@H](O)[C@H]1CO" labels="/1/2/3//4//5/6/">galactal</token>

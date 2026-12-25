@@ -154,6 +154,7 @@ class ComponentProcessor {
 				processChargeAndOxidationNumberSpecification(group, thisFrag);//e.g. mercury(2+) or mercury(II)
 			}
 			
+			applyCyclitolDLPrefixes(word);
 			for (Element subOrRoot : substituentsAndRoot) {
 				applyDLPrefixes(subOrRoot);
 				processCarbohydrates(subOrRoot);//e.g. glucopyranose (needs to be done before determineLocantMeaning to cope with alpha,beta for undefined anomer stereochemistry)
@@ -1474,6 +1475,43 @@ class ComponentProcessor {
 			parentOfMultiplier = parentOfMultiplier.getParent();
 		}
 		return false;
+	}
+
+	/**
+	 * Applies the 1D/1L (or D/L) prefixes of cyclitols. These prefixes specify the direction in which the ring is numbered and
+	 * are cited in front of the whole name e.g. 1D-1-amino-1-deoxy-myo-inositol
+	 * @param word
+	 * @throws ComponentGenerationException
+	 */
+	private void applyCyclitolDLPrefixes(Element word) throws ComponentGenerationException {
+		for (Element dlStereochemistry : OpsinTools.getDescendantElementsWithTagNameAndAttribute(word, STEREOCHEMISTRY_EL, TYPE_ATR, DLSTEREOCHEMISTRY_TYPE_VAL)) {
+			String dlStereochemistryValue = dlStereochemistry.getAttributeValue(VALUE_ATR);
+			Element cyclitol = null;
+			Element nextGroup = OpsinTools.getNextSibling(dlStereochemistry, GROUP_EL);
+			if (nextGroup != null && CYCLITOL_SUBTYPE_VAL.equals(nextGroup.getAttributeValue(SUBTYPE_ATR))) {
+				cyclitol = nextGroup;
+			}
+			else if (nextGroup == null || OpsinTools.getNextSibling(dlStereochemistry).getName().equals(LOCANT_EL)) {
+				//a prefix that is not followed by a locant refers to its own group e.g. the D of 1-O-D-glucopyranosyl-myo-inositol
+				Element subOrBracket = OpsinTools.getNextSibling(dlStereochemistry.getParent());
+				while (subOrBracket != null) {
+					Element group = subOrBracket.getFirstChildElement(GROUP_EL);
+					if (group != null && CYCLITOL_SUBTYPE_VAL.equals(group.getAttributeValue(SUBTYPE_ATR))) {
+						cyclitol = group;
+						break;
+					}
+					subOrBracket = OpsinTools.getNextSibling(subOrBracket);
+				}
+			}
+			boolean hasLocant = dlStereochemistryValue.startsWith("1");
+			if (cyclitol != null) {
+				applyDlStereochemistryToCarbohydrate(cyclitol, hasLocant ? dlStereochemistryValue.substring(1) : dlStereochemistryValue);
+				dlStereochemistry.detach();
+			}
+			else if (hasLocant) {
+				throw new ComponentGenerationException(dlStereochemistry.getValue() + " is only applicable to cyclitols");
+			}
+		}
 	}
 
 	private void applyDLPrefixes(Element subOrRoot) throws ComponentGenerationException {

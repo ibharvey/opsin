@@ -527,6 +527,8 @@ class XmlDeclarations {
 	static final String HANTZSCHWIDMAN_SUBTYPE_VAL ="hantzschWidman";
 	/**A heteroatom hydride e.g. "az" "sulf" (will be followed by an unsaturator, may be preceded by a multiplier to form the heteroatom equivalent of alkanes)*/
 	static final String HETEROSTEM_SUBTYPE_VAL ="heteroStem";
+	/**A cycloalkane with multiple hydroxy groups that is numbered using the 1D/1L convention e.g. "myo-inositol" */
+	static final String CYCLITOL_SUBTYPE_VAL ="cyclitol";
 	/**A group with no special properties Similar to: {@link XmlDeclarations#NONE_SUBTYPE_VAL}*/
 	static final String SIMPLEGROUP_SUBTYPE_VAL ="simpleGroup";
 	/**A substituent which intrinsically forms multiple bonds e.g. "siloxane", "thio" */

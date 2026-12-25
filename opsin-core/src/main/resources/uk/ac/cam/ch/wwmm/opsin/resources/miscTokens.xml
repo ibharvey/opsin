@@ -78,6 +78,9 @@
 		<token value="dg">dg</token>
 		<token value="ls">ls</token>
 		<token value="lg">lg</token>
+	<!--used by cyclitols, the locant identifies the stereocentre that the numbering direction is defined relative to-->
+		<token value="1d">1d</token>
+		<token value="1l">1l</token>
 	</tokenList>
 
 <!--As a purely non-detachable prefixe-->

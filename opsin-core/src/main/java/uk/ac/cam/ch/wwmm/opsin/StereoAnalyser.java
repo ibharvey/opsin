@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -421,6 +422,10 @@ class StereoAnalyser {
 		for (Atom paraStereoCentreAtom : paraStereoCentres) {
 			stereoCentres.add(new StereoCentre(paraStereoCentreAtom, false));
 		}
+		potentialStereoAtoms.removeAll(paraStereoCentres);
+		for (Atom interdependentStereoCentreAtom : findPreDefinedInterdependentRingStereoCentres(potentialStereoAtoms)) {
+			stereoCentres.add(new StereoCentre(interdependentStereoCentreAtom, false));
+		}
 		return stereoCentres;
 	}
 
@@ -510,6 +515,75 @@ class StereoAnalyser {
 		return paraStereoCentres;
 	}
 
+
+	/**
+	 * Finds ring atoms, with a configuration that is already known, that are only stereogenic because of each other
+	 * e.g. all the ring atoms of scyllo-inositol
+	 * @param potentialStereoAtoms
+	 * @return
+	 */
+	private List<Atom> findPreDefinedInterdependentRingStereoCentres(List<Atom> potentialStereoAtoms) {
+		Map<Atom, List<Atom>> candidateToRing = new LinkedHashMap<>();
+		for (Atom atom : potentialStereoAtoms) {
+			if (atom.getAtomParity() == null || !atom.getAtomIsInACycle()) {
+				continue;
+			}
+			List<Atom> neighbours = atom.getAtomNeighbours();
+			Atom[] identicalNeighbours = null;
+			int identicalPairs = 0;
+			for (int i = 0; i < neighbours.size(); i++) {
+				for (int j = i + 1; j < neighbours.size(); j++) {
+					if (mappingToColour.get(neighbours.get(i)).equals(mappingToColour.get(neighbours.get(j)))) {
+						identicalNeighbours = new Atom[]{neighbours.get(i), neighbours.get(j)};
+						identicalPairs++;
+					}
+				}
+			}
+			if (identicalPairs == 1) {
+				List<Atom> ring = findShortestPathAvoidingAtom(identicalNeighbours[0], identicalNeighbours[1], atom);
+				if (ring != null) {
+					candidateToRing.put(atom, ring);
+				}
+			}
+		}
+		List<Atom> stereoCentres = new ArrayList<>();
+		for (Entry<Atom, List<Atom>> entry : candidateToRing.entrySet()) {
+			for (Atom ringAtom : entry.getValue()) {
+				if (candidateToRing.containsKey(ringAtom)) {
+					stereoCentres.add(entry.getKey());
+					break;
+				}
+			}
+		}
+		return stereoCentres;
+	}
+
+	/**
+	 * @return The atoms of the shortest path between start and end, that does not go through atomToAvoid, or null if there is none
+	 */
+	private static List<Atom> findShortestPathAvoidingAtom(Atom start, Atom end, Atom atomToAvoid) {
+		Map<Atom, Atom> visitedAtomToPrevious = new HashMap<>();
+		visitedAtomToPrevious.put(start, null);
+		List<Atom> atomsToVisit = new ArrayList<>();
+		atomsToVisit.add(start);
+		for (int i = 0; i < atomsToVisit.size(); i++) {
+			Atom atom = atomsToVisit.get(i);
+			if (atom == end) {
+				List<Atom> path = new ArrayList<>();
+				for (Atom pathAtom = end; pathAtom != null; pathAtom = visitedAtomToPrevious.get(pathAtom)) {
+					path.add(pathAtom);
+				}
+				return path;
+			}
+			for (Atom neighbour : atom.getAtomNeighbours()) {
+				if (neighbour != atomToAvoid && !visitedAtomToPrevious.containsKey(neighbour)) {
+					visitedAtomToPrevious.put(neighbour, atom);
+					atomsToVisit.add(neighbour);
+				}
+			}
+		}
+		return null;
+	}
 
 	private boolean branchesHaveTrueStereocentre(Atom branchAtom1, Atom branchAtom2, Atom potentialStereoAtom, List<Atom> trueStereoCentres) {
 		List<Atom> atomsToVisit= new ArrayList<>();
