@@ -34,10 +34,15 @@ class PeptideNomenclature {
 	static {
 		NAME_TO_SEQUENCE.put("bradykinin", new String[]{"l-arginine", "l-proline", "l-proline", "glycine",
 				"l-phenylalanine", "l-serine", "l-proline", "l-phenylalanine", "l-arginine"});
+		NAME_TO_SEQUENCE.put("kallidin", new String[]{"l-lysine", "l-arginine", "l-proline", "l-proline", "glycine",
+				"l-phenylalanine", "l-serine", "l-proline", "l-phenylalanine", "l-arginine"});
+		NAME_TO_SEQUENCE.put("angiotensin ii", new String[]{"l-aspartic acid", "l-arginine", "l-valine", "l-tyrosine",
+				"l-isoleucine", "l-histidine", "l-proline", "l-phenylalanine"});
 
 		ACID_TO_ACYL.put("alanine", "alanyl");
 		ACID_TO_ACYL.put("arginine", "arginyl");
 		ACID_TO_ACYL.put("asparagine", "asparaginyl");
+		ACID_TO_ACYL.put("aspartic acid", "alpha-aspartyl");
 		ACID_TO_ACYL.put("cysteine", "cysteinyl");
 		ACID_TO_ACYL.put("glutamine", "glutaminyl");
 		ACID_TO_ACYL.put("glycine", "glycyl");
@@ -71,6 +76,9 @@ class PeptideNomenclature {
 			boolean isAcyl = lowerCasedName.startsWith("yl", end);//e.g. bradykininylleucine
 			if (isAcyl) {
 				end += 2;
+			}
+			else if (end < name.length() && Character.isLetter(name.charAt(end))) {
+				continue;//part of a longer word e.g. angiotensin III
 			}
 			List<String> residues = new ArrayList<>(Arrays.asList(peptide.getValue()));
 			int endOfRetainedPrefix = applySequenceModifications(lowerCasedName.substring(0, start), residues);
