@@ -561,7 +561,7 @@ class StereoAnalyser {
 	/**
 	 * @return The atoms of the shortest path between start and end, that does not go through atomToAvoid, or null if there is none
 	 */
-	private static List<Atom> findShortestPathAvoidingAtom(Atom start, Atom end, Atom atomToAvoid) {
+	static List<Atom> findShortestPathAvoidingAtom(Atom start, Atom end, Atom atomToAvoid) {
 		Map<Atom, Atom> visitedAtomToPrevious = new HashMap<>();
 		visitedAtomToPrevious.put(start, null);
 		List<Atom> atomsToVisit = new ArrayList<>();
