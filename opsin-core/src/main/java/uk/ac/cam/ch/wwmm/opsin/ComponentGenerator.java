@@ -1118,6 +1118,13 @@ class ComponentGenerator {
 		try {
 			StereoGroupType stereoType = null;
 			String txt = stereoChemistryElement.getValue();
+			if (txt.equalsIgnoreCase("meso-")) {
+				Element stereoChemEl = new TokenEl(STEREOCHEMISTRY_EL, txt);
+				stereoChemEl.addAttribute(new Attribute(TYPE_ATR, MESO_TYPE_VAL));
+				OpsinTools.insertBefore(stereoChemistryElement, stereoChemEl);
+				stereoChemistryElement.detach();
+				return;
+			}
 			if (StringTools.startsWithCaseInsensitive(txt, "rel-")) {
 				stereoType = StereoGroupType.Rel;
 				txt = txt.substring(4);

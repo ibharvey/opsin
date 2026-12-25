@@ -224,6 +224,7 @@ class StereochemistryHandler {
 		List<Element> unlocantedStereoChemistryEls = new ArrayList<>();
 		List<Element> carbohydrateStereoChemistryEls = new ArrayList<>();
 		List<Element> globalRacemicOrRelative = new ArrayList<>();
+		List<Element> mesoEls = new ArrayList<>();
 		for (Element stereoChemistryElement : stereoChemistryEls) {
 			if (stereoChemistryElement.getAttributeValue(LOCANT_ATR)!=null){
 				locantedStereoChemistryEls.add(stereoChemistryElement);
@@ -234,6 +235,9 @@ class StereochemistryHandler {
 			else if (stereoChemistryElement.getAttributeValue(TYPE_ATR).equals(RAC_TYPE_VAL) ||
 							 stereoChemistryElement.getAttributeValue(TYPE_ATR).equals(REL_TYPE_VAL)) {
 				globalRacemicOrRelative.add(stereoChemistryElement);
+			}
+			else if (stereoChemistryElement.getAttributeValue(TYPE_ATR).equals(MESO_TYPE_VAL)) {
+				mesoEls.add(stereoChemistryElement);
 			} else{
 				unlocantedStereoChemistryEls.add(stereoChemistryElement);
 			}
@@ -302,6 +306,20 @@ class StereochemistryHandler {
 			}
 			finally {
 				pseudoasymmetricAxisLabeller = null;
+			}
+		}
+
+		for (Element mesoEl : mesoEls) {//requires the configuration of any other stereocentres to be known
+			try {
+				matchStereochemistryToAtomsAndBonds(mesoEl);
+			}
+			catch (StereochemistryException e) {
+				if (warnOnFailure){
+					state.addWarning(OpsinWarningType.STEREOCHEMISTRY_IGNORED, e.getMessage());
+				}
+				else{
+					throw e;
+				}
 			}
 		}
 
@@ -421,6 +439,9 @@ class StereochemistryHandler {
 		else if (stereoChemistryType.equals(REL_TYPE_VAL)){
 			applyGlobalRacOrRelFlags(stereoChemistryEl, StereoGroupType.Rel);
 		}
+		else if (stereoChemistryType.equals(MESO_TYPE_VAL)){
+			assignMesoStereochem(stereoChemistryEl);
+		}
 		else if (stereoChemistryType.equals(ENDO_EXO_SYN_ANTI_TYPE_VAL)){
 			throw new StereochemistryException(stereoChemistryType + " stereochemistry is not currently interpretable by OPSIN");
 		}
@@ -468,6 +489,78 @@ class StereochemistryHandler {
 		for (Entry<Element, List<Element>> entry : groupToStereochemEls.entrySet()) {
 			assignCarbohydratePrefixStereochem(entry.getKey(), entry.getValue());
 		}
+	}
+
+	/**
+	 * Checks that the stereocentres are consistent with the compound being meso i.e. each is related by reflection to a constitutionally
+	 * equivalent stereocentre of opposite configuration, or is on the mirror plane
+	 * If there is just one pair of stereocentres their configuration need not be otherwise specified e.g. meso-butane-2,3-diol
+	 * @param stereoChemistryEl
+	 * @throws StructureBuildingException
+	 * @throws StereochemistryException
+	 */
+	private void assignMesoStereochem(Element stereoChemistryEl) throws StructureBuildingException, StereochemistryException {
+		Element word = stereoChemistryEl.getParent();
+		while (!word.getName().equals(WORD_EL) && word.getParent() != null) {
+			word = word.getParent();
+		}
+		Map<Integer, List<Atom>> environmentToStereoCentres = new HashMap<>();
+		for (Element group : OpsinTools.getDescendantElementsWithTagName(word, GROUP_EL)) {
+			for (Atom atom : group.getFrag()) {
+				if (atomStereoCentreMap.containsKey(atom)) {
+					Integer environment = stereoAnalyser.getAtomEnvironmentNumber(atom);
+					if (environmentToStereoCentres.get(environment) == null) {
+						environmentToStereoCentres.put(environment, new ArrayList<>());
+					}
+					environmentToStereoCentres.get(environment).add(atom);
+				}
+			}
+		}
+		String errorMessage = stereoChemistryEl.getValue() + " was used on a compound that is not meso, or for which this is insufficient to determine the configuration";
+		boolean pairFound = false;
+		for (List<Atom> stereoCentres : environmentToStereoCentres.values()) {
+			if (stereoCentres.size() == 1 && hasConstitutionallyEquivalentNeighbours(stereoCentres.get(0))) {
+				continue;//on mirror plane
+			}
+			if (stereoCentres.size() != 2) {
+				throw new StereochemistryException(errorMessage);
+			}
+			pairFound = true;
+			Atom atom1 = stereoCentres.get(0);
+			Atom atom2 = stereoCentres.get(1);
+			AtomParity parity1 = atom1.getAtomParity();
+			AtomParity parity2 = atom2.getAtomParity();
+			if (parity1 == null && parity2 == null && environmentToStereoCentres.size() == 1) {
+				applyStereoChemistryToStereoCentre(atom1, atomStereoCentreMap.get(atom1), "R");
+				applyStereoChemistryToStereoCentre(atom2, atomStereoCentreMap.get(atom2), "S");
+				notExplicitlyDefinedStereoCentreMap.remove(atom1);
+				notExplicitlyDefinedStereoCentreMap.remove(atom2);
+			}
+			else if (parity1 == null || parity2 == null || hasRConfiguration(atom1) == hasRConfiguration(atom2)) {
+				throw new StereochemistryException(errorMessage);
+			}
+		}
+		if (!pairFound) {
+			throw new StereochemistryException(errorMessage);
+		}
+	}
+
+	private boolean hasConstitutionallyEquivalentNeighbours(Atom atom) {
+		Set<Integer> environments = new HashSet<>();
+		for (Atom neighbour : atom.getAtomNeighbours()) {
+			if (!environments.add(stereoAnalyser.getAtomEnvironmentNumber(neighbour))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private boolean hasRConfiguration(Atom atom) throws StructureBuildingException, StereochemistryException {
+		AtomParity atomParity = atom.getAtomParity();
+		applyStereoChemistryToStereoCentre(atom, atomStereoCentreMap.get(atom), "R");
+		AtomParity rParity = atom.getAtomParity();
+		atom.setAtomParity(atomParity);
+		return checkEquivalencyOfAtomsRefs4AndParity(rParity.getAtomRefs4(), rParity.getParity(), atomParity.getAtomRefs4(), atomParity.getParity());
 	}
 
 	/**

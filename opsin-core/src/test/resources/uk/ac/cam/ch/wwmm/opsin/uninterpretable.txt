@@ -137,5 +137,8 @@ L-[1-13C]phenylalanine
 O,O'-isopropylidene-D-glucose
 1,2:3,4-tri-O-isopropylidene-D-galactose
 1,2:5,6-di-O-methyl-D-glucose
+meso-D-glucitol
+meso-butan-2-ol
+meso-hexane-2,3,4,5-tetrol
 L-threo-2-amino-3-hydroxybutanoic acid
 2-(D-gluco-1,2,3,4-tetrahydroxybutyl)quinoxaline

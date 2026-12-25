@@ -458,6 +458,9 @@ class XmlDeclarations {
 	/**This functional group is monovalent and describes a specific compound e.g. cyanide*/
 	static final String MONOVALENTSTANDALONEGROUP_TYPE_VAL ="monoValentStandaloneGroup";
 
+	/**Stereochemistry element that states that the compound is achiral despite containing stereocentres*/
+	static final String MESO_TYPE_VAL ="meso";
+
 	/**A non carboxylic acid e.g. phosphoric*/
 	static final String NONCARBOXYLICACID_TYPE_VAL ="nonCarboxylicAcid";
 
