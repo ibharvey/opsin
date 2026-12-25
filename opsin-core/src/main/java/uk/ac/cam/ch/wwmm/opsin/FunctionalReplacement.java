@@ -302,8 +302,15 @@ class FunctionalReplacement {
 				/*
 				 * Modifies suffixes, suffixFragments, suffix and infixTransformations as appropriate
 				 */
-				//e.g. in diperoxoic the multiplier cannot multiply an infix that can only replace the one single bonded oxygen
-				int oxygenAvailableToFirstInfix = infixTransformations.get(0).startsWith("-O-:") ? singleBondedOxygen.size() : oxygenAvailable;
+				//e.g. in diperoxoic/diimidic the multiplier cannot multiply an infix that can only replace the one single/double bonded oxygen
+				String firstInfix = infixTransformations.get(0);
+				int oxygenAvailableToFirstInfix = oxygenAvailable;
+				if (firstInfix.startsWith("-O-:")) {
+					oxygenAvailableToFirstInfix = singleBondedOxygen.size();
+				}
+				else if (firstInfix.startsWith("=O:") && !doubleBondedOxygen.isEmpty()) {
+					oxygenAvailableToFirstInfix = doubleBondedOxygen.size();
+				}
 				disambiguateMultipliedInfixMeaning(suffixes, suffixFragments, suffix, infixTransformations, oxygenAvailableToFirstInfix);
 
 				/*
