@@ -260,6 +260,9 @@ class StructureBuildingMethods {
 					return;
 				}
 			}
+			if (esterifyGlycosyluronateWithinBracket(state, subBracketOrRoot, group, frag)) {
+				return;
+			}
 			if (frag.getOutAtomCount() > 1){
 				checkAndApplySpecialCaseWhereOutAtomsCanBeCombinedOrThrow(frag, group);
 			}
@@ -3012,6 +3015,44 @@ class StructureBuildingMethods {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * In 7-O-(methyl beta-D-glucopyranosyluronate) the methyl is not a separate word as it is within a bracket, but still forms an ester
+	 * @param state
+	 * @param subOrBracket
+	 * @param group
+	 * @param frag
+	 * @return true if an ester was formed
+	 * @throws StructureBuildingException
+	 */
+	private static boolean esterifyGlycosyluronateWithinBracket(BuildState state, Element subOrBracket, Element group, Fragment frag) throws StructureBuildingException {
+		Element bracket = subOrBracket.getParent();
+		if (!bracket.getName().equals(BRACKET_EL) || bracket.indexOf(subOrBracket) != 0 || subOrBracket.getAttribute(MULTIPLIER_ATR) != null ||
+				frag.getOutAtomCount() != 1 || frag.getOutAtom(0).getValency() != 1 || frag.getOutAtom(0).getAtom().getElement() != ChemEl.C) {
+			return false;
+		}
+		Element glycosyl = null;
+		for (Element el = OpsinTools.getNextSibling(subOrBracket); el != null; el = OpsinTools.getNextSibling(el)) {
+			glycosyl = el;
+		}
+		if (glycosyl == null || !glycosyl.getName().equals(SUBSTITUENT_EL) ||
+				OpsinTools.getChildElementsWithTagNameAndAttribute(glycosyl, SUFFIX_EL, VALUE_ATR, "uronate").isEmpty()) {
+			return false;
+		}
+		Fragment glycosylFrag = glycosyl.getFirstChildElement(GROUP_EL).getFrag();
+		if (glycosylFrag.getFunctionalAtomCount() != 1) {
+			return false;
+		}
+		Atom oxygen = glycosylFrag.getFunctionalAtom(0).getAtom();
+		OutAtom outAtom = frag.getOutAtom(0);
+		Atom from = outAtom.getAtom();
+		frag.removeOutAtom(outAtom);
+		glycosylFrag.removeFunctionalAtom(oxygen);
+		oxygen.neutraliseCharge();
+		state.fragManager.createBond(from, oxygen, 1);
+		group.addAttribute(new Attribute(RESOLVED_ATR, "yes"));
+		return true;
 	}
 
 	private static boolean isPhthaloyl(Element group, Fragment frag) {

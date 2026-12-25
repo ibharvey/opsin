@@ -176,7 +176,8 @@ class ComponentGenerator {
 				continue;
 			}
 			Element substituent = findUnlocantedSubstituentOfBracketedGlycoside(subOrRoot);
-			if (substituent != null && OpsinTools.getPreviousSibling(substituent) != null) {
+			if (substituent != null && (OpsinTools.getPreviousSibling(substituent) != null ||
+					substituent.getChild(0).getName().equals(STEREOCHEMISTRY_EL))) {//the stereochemistry only applies to the substituent
 				Element parent = substituent.getParent();
 				Element bracket = new GroupingEl(BRACKET_EL);
 				for (int i = parent.indexOf(substituent); i >= 0; i--) {
@@ -199,12 +200,28 @@ class ComponentGenerator {
 			return null;
 		}
 		for (Element el = OpsinTools.getPreviousSibling(subOrRoot); el != null; el = OpsinTools.getPreviousSibling(el)) {
-			String firstChildName = el.getChild(0).getName();
-			if (firstChildName.equals(GROUP_EL) || el.getName().equals(BRACKET_EL) && !firstChildName.equals(LOCANT_EL)) {
+			if (el.getName().equals(BRACKET_EL) ? !el.getChild(0).getName().equals(LOCANT_EL) : startsWithRingOrGroup(el)) {
 				return el;
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Is the substituent, ignoring stereochemistry, not preceded by a locant that could indicate where it is attached
+	 * e.g. phenyl, 2H-chromen-7-yl, 1,3-benzodioxol-5-yl but not 2-chloro or 3,4-dichloro
+	 */
+	private static boolean startsWithRingOrGroup(Element substituent) {
+		int i = 0;
+		while (i < substituent.getChildCount() - 1 && substituent.getChild(i).getName().equals(STEREOCHEMISTRY_EL)) {
+			i++;
+		}
+		Element el = substituent.getChild(i);
+		if (el.getName().equals(LOCANT_EL) && el.getValue().contains(",")) {
+			Element next = OpsinTools.getNextSibling(el);
+			return next != null && !next.getName().equals(MULTIPLIER_EL) && !next.getName().equals(LOCANT_EL);
+		}
+		return el.getName().equals(GROUP_EL) || el.getName().equals(INDICATEDHYDROGEN_EL);
 	}
 
 	/**

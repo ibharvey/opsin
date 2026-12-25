@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -203,6 +204,31 @@ class StructureBuilder {
 	}
 
 
+	/**
+	 * In names like methyl phenyl beta-D-glucopyranosiduronate it isn't indicated which substituent is on the glycosidic oxygen and which is on the acid
+	 * This is only clear from methyl (phenyl beta-D-glucopyranosid)uronate
+	 * @param words
+	 * @throws StructureBuildingException
+	 */
+	private void checkGlycosiduronateSubstituentsAreInterchangeable(List<Element> words) throws StructureBuildingException {
+		Set<String> substituents = new HashSet<>();
+		for (Element word : words) {
+			if (word.getAttributeValue(TYPE_ATR).equals(WordType.substituent.toString())) {
+				if (word.getAttribute(LOCANT_ATR) == null && word.getAttribute(VALUE_ATR) != null) {//no value if a space was omitted e.g. ethylacetate
+					substituents.add(word.getAttributeValue(VALUE_ATR).toLowerCase(Locale.ROOT));
+				}
+			}
+			else if (substituents.size() > 1) {
+				Element group = StructureBuildingMethods.findRightMostGroupInBracket(word);
+				Element parent = group.getParent();
+				if (!OpsinTools.getChildElementsWithTagNameAndAttribute(parent, SUFFIX_EL, VALUE_ATR, "glycoside").isEmpty() &&
+						!OpsinTools.getChildElementsWithTagNameAndAttribute(parent, SUFFIX_EL, VALUE_ATR, "uronate").isEmpty()) {
+					throw new StructureBuildingException("Unclear which of " + substituents + " forms the glycoside and which esterifies the acid");
+				}
+			}
+		}
+	}
+
 	private void buildEster(List<Element> words) throws StructureBuildingException {
 		boolean inSubstituents = true;
 		BuildResults substituentsBr = new BuildResults();
@@ -265,6 +291,7 @@ class StructureBuilder {
 		if (outAtomCount ==0){
 			throw new StructureBuildingException("OPSIN bug: Missing outatom on ester substituents");
 		}
+		checkGlycosiduronateSubstituentsAreInterchangeable(words);
 		int esterIdCount = 0;
 		for (BuildResults br : ateGroups) {
 			esterIdCount += br.getFunctionalAtomCount();

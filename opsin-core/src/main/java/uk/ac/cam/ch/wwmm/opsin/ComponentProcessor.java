@@ -1744,11 +1744,19 @@ class ComponentProcessor {
 	 * Hence give it the locant of the glycosidic oxygen
 	 * @param subOrRoot The glycoside
 	 * @param anomericCarbon
+	 * @throws StructureBuildingException if the glycoside's substituent can't be identified, as otherwise the esterifying substituent would be used
 	 */
-	private static void locantGlycosylatingSubstituentIfWithinBracket(Element subOrRoot, Atom anomericCarbon) {
+	private static void locantGlycosylatingSubstituentIfWithinBracket(Element subOrRoot, Atom anomericCarbon) throws StructureBuildingException {
 		Element substituent = ComponentGenerator.findUnlocantedSubstituentOfBracketedGlycoside(subOrRoot);
 		if (substituent != null) {
 			substituent.insertChild(new TokenEl(LOCANT_EL, "O" + anomericCarbon.getFirstLocant()), 0);
+		}
+		else if (subOrRoot.getParent().getName().equals(BRACKET_EL)) {
+			for (Element suffix : subOrRoot.getChildElements(SUFFIX_EL)) {
+				if (suffix.getAttributeValue(VALUE_ATR).startsWith("uron")) {
+					throw new StructureBuildingException("Unable to identify the substituent on the glycosidic oxygen");
+				}
+			}
 		}
 	}
 
