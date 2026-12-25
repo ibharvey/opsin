@@ -92,6 +92,7 @@ class ComponentGenerator {
 	private static final Pattern matchRSLocantBracket = Pattern.compile("[RS]|R[,/]?S", Pattern.CASE_INSENSITIVE);
 	private static final Pattern matchSuperscriptedLocant = Pattern.compile("(" + elementSymbols +"'*)[\\^\\[\\(\\{~\\*\\<]*(?:[sS][uU][pP][ ]?)?([^\\^\\[\\(\\{~\\*\\<\\]\\)\\}\\>]+(?:\\^[^\\^\\[\\(\\{~\\*\\<\\]\\)\\}\\>]+)?)[^\\[\\(\\{]*");
 	private static final Pattern matchIUPAC2004ElementLocant = Pattern.compile("(\\d+'*)-(" + elementSymbols +"'*)(.*)");
+	private static final Pattern matchLocantPairOfBridgeBetweenOxygens = Pattern.compile("\\d+'*,\\d+'*-O-?");
 	private static final Pattern matchNumericLocantWithLetterAndPrime = Pattern.compile("(\\d+)('+)([a-z])");
 	private static final Pattern MATCH_HYDROGEN_COUNT = Pattern.compile("\\((\\d+)\\)$");
 	private static final Pattern matchGreek = Pattern.compile("alpha|beta|gamma|delta|epsilon|zeta|eta|omega", Pattern.CASE_INSENSITIVE);
@@ -377,12 +378,15 @@ class ComponentGenerator {
 					individualLocants.set(i, standardizeLocantVariants(locantText));
 				}
 
-				locantEl.setValue(StringTools.stringListToString(individualLocants, ","));
-
 				Element afterLocants = OpsinTools.getNextSibling(locantEl);
 				if(afterLocants == null) {
 					throw new ComponentGenerationException("Nothing after locant tag: " + locantEl.toXML());
 				}
+				if (bothLocantsShareElementSymbol(el.getValue()) && !afterLocants.getName().equals(MULTIPLIER_EL)) {
+					individualLocants.set(0, "O" + individualLocants.get(0));
+				}
+
+				locantEl.setValue(StringTools.stringListToString(individualLocants, ","));
 
 				if (individualLocants.size() == 1) {
 					ifCarbohydrateLocantConvertToAminoAcidStyleLocant(locantEl);
@@ -464,6 +468,16 @@ class ComponentGenerator {
 		}
 	}
 
+	/**
+	 * Is this a pair of locants for a substituent that bridges two oxygens where the O is only cited once
+	 * e.g. 1,2-O-isopropylidene
+	 * @param locantText
+	 * @return
+	 */
+	private static boolean bothLocantsShareElementSymbol(String locantText) {
+		return matchLocantPairOfBridgeBetweenOxygens.matcher(locantText).matches();
+	}
+
 	private static String standardizeLocantVariants(String locantText) {
 		if (locantText.contains("-")) {//avoids this regex being invoked typically
 			//rearranges locant to the older equivalent form
@@ -523,7 +537,12 @@ class ComponentGenerator {
 			if (possibleMultiplier != null && possibleMultiplier.getName().equals(MULTIPLIER_EL)) {
 				int multiplierValue = Integer.parseInt(possibleMultiplier.getAttributeValue(VALUE_ATR));
 				Element possibleOtherLocant = OpsinTools.getPreviousSibling(possibleMultiplier);
-				if (possibleOtherLocant != null) {
+				if (possibleOtherLocant != null && possibleOtherLocant.getName().equals(COLONORSEMICOLONDELIMITEDLOCANT_EL)) {
+					//pairs of locants e.g. 1,2:5,6-di-O- --> O1,O2:O5,O6-di
+					possibleOtherLocant.setValue(locant.getValue() + possibleOtherLocant.getValue().replaceAll("[,:;]", "$0" + locant.getValue()));
+					locant.detach();
+				}
+				else if (possibleOtherLocant != null) {
 					String[] locantValues = possibleOtherLocant.getValue().split(",");
 					if (locantValues.length == Integer.parseInt(possibleMultiplier.getAttributeValue(VALUE_ATR))){
 						for (int i = 0; i < locantValues.length; i++) {

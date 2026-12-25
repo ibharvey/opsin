@@ -253,6 +253,8 @@ class XmlDeclarations {
 	static final String DEFAULTINLOCANT_ATR = "defaultInLocant";
 
 	/**Works like the locant attribute but refers to the atoms OPSIN ID. Will be overridden by the locant/locantId attribute*/
+	/**The locant/s of the second atom that a bridging substituent attaches to e.g. O2 for 1,2-O-isopropylidene. Comma separated if the substituent is multiplied*/
+	static final String BRIDGELOCANT_ATR = "bridgeLocant";
 	static final String DEFAULTLOCANTID_ATR = "defaultLocantID";
 
 	/**A comma separated list of locants that are expected in front of a group for either xylene-like nomenclature or as indirect locants*/

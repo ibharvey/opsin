@@ -1194,6 +1194,7 @@ class ComponentProcessor {
 	 * @throws StructureBuildingException
 	 */
 	private void determineLocantMeaning(Element subOrBracketOrRoot, Element finalSubOrRootInWord) throws StructureBuildingException, ComponentGenerationException {
+		processLocantPairsOfMultipliedBridgingSubstituent(subOrBracketOrRoot);
 		List<Element> locants = subOrBracketOrRoot.getChildElements(LOCANT_EL);
 		Element group = subOrBracketOrRoot.getFirstChildElement(GROUP_EL);//will be null if element is a bracket
 		for (Element locant : locants) {
@@ -1286,11 +1287,71 @@ class ComponentProcessor {
 						}
 					}
 				} else if (!assignCycleFormerLocantPair(locant, locantValues, group) &&
-						!checkSpecialLocantUses(locant, locantValues, finalSubOrRootInWord)) {
+						!checkSpecialLocantUses(locant, locantValues, finalSubOrRootInWord) &&
+						!assignLocantPairOfBridgingSubstituent(locant, locantValues)) {
 					throw new ComponentGenerationException("Multiple locants without a multiplier: " + locant.toXML());
 				}
 			}
 		}
+	}
+
+	/**
+	 * Handles pairs of locants in front of a multiplied substituent e.g. 1,2:5,6-di-O-isopropylidene or 3,4:5,6-bis(methylenedioxy).
+	 * The first locant of each pair is treated as the substituent's locant, the second is stored as an attribute
+	 * @param subOrBracketOrRoot
+	 * @throws ComponentGenerationException
+	 */
+	private void processLocantPairsOfMultipliedBridgingSubstituent(Element subOrBracketOrRoot) throws ComponentGenerationException {
+		if (subOrBracketOrRoot.getName().equals(ROOT_EL)) {
+			return;
+		}
+		Element locant = subOrBracketOrRoot.getFirstChildElement(COLONORSEMICOLONDELIMITEDLOCANT_EL);
+		if (locant == null || OpsinTools.getPreviousSibling(locant, GROUP_EL) != null) {
+			return;
+		}
+		Element multiplier = OpsinTools.getNextSibling(locant);
+		if (multiplier == null || !multiplier.getName().equals(MULTIPLIER_EL)) {
+			return;
+		}
+		Element multiplied = OpsinTools.getNextSiblingIgnoringCertainElements(multiplier, new String[]{STEREOCHEMISTRY_EL});
+		if (multiplied == null || !(multiplied.getName().equals(GROUP_EL) || multiplied.getName().equals(SUBSTITUENT_EL) || multiplied.getName().equals(BRACKET_EL))) {
+			return;
+		}
+		String[] locantPairs = locant.getValue().split("[:;]");
+		if (locantPairs.length != Integer.parseInt(multiplier.getAttributeValue(VALUE_ATR))) {
+			throw new ComponentGenerationException("Mismatch between number of pairs of locants and multiplier: " + locant.getValue() + multiplier.getValue());
+		}
+		List<String> firstLocants = new ArrayList<>();
+		List<String> secondLocants = new ArrayList<>();
+		for (String locantPair : locantPairs) {
+			String[] locants = locantPair.split(",");
+			if (locants.length != 2) {
+				throw new ComponentGenerationException("Pairs of locants were expected in front of a bridging substituent but found: " + locant.getValue());
+			}
+			firstLocants.add(locants[0]);
+			secondLocants.add(locants[1]);
+		}
+		Element newLocant = new TokenEl(LOCANT_EL, StringTools.stringListToString(firstLocants, ","));
+		newLocant.addAttribute(new Attribute(BRIDGELOCANT_ATR, StringTools.stringListToString(secondLocants, ",")));
+		OpsinTools.insertBefore(locant, newLocant);
+		locant.detach();
+	}
+
+	/**
+	 * Handles the pair of locants of a substituent that bridges two heteroatoms e.g. O1,O2 from 1,2-O-isopropylidene
+	 * @param locant
+	 * @param locantValues
+	 * @return
+	 */
+	private boolean assignLocantPairOfBridgingSubstituent(Element locant, String[] locantValues) {
+		if (locantValues.length != 2 || locantValues[0].equals(locantValues[1]) || locant.getParent().getName().equals(ROOT_EL) ||
+				!Character.isUpperCase(locantValues[0].charAt(0)) || !Character.isUpperCase(locantValues[1].charAt(0)) ||
+				OpsinTools.getPreviousSibling(locant, GROUP_EL) != null) {
+			return false;
+		}
+		locant.setValue(locantValues[0]);
+		locant.addAttribute(new Attribute(BRIDGELOCANT_ATR, locantValues[1]));
+		return true;
 	}
 
 	/**
@@ -5858,7 +5919,7 @@ class ComponentProcessor {
 			}
 		}
 		if(locants.size() > 0) {
-			if (multiplier==1 && oneBelowWordLevel && OpsinTools.getPreviousSibling(subOrBracket)==null){//locant might be word Level locant
+			if (multiplier==1 && oneBelowWordLevel && OpsinTools.getPreviousSibling(subOrBracket)==null && locants.get(0).getAttribute(BRIDGELOCANT_ATR) == null){//locant might be word Level locant
 				if (wordLevelLocantsAllowed(subOrBracket, locants)){//something like S-ethyl or S-(2-ethylphenyl) or S-4-tert-butylphenyl
 					Element locant = locants.remove(0);
 					if (locant.getValue().split(",").length!=1){
@@ -5902,6 +5963,10 @@ class ComponentProcessor {
 				throw new StructureBuildingException(groupIfPresent.getValue() +" cannot be locanted");
 			}
 			subOrBracket.addAttribute(new Attribute(LOCANT_ATR, locantEl.getValue()));
+			String bridgeLocant = locantEl.getAttributeValue(BRIDGELOCANT_ATR);
+			if (bridgeLocant != null) {
+				subOrBracket.addAttribute(new Attribute(BRIDGELOCANT_ATR, bridgeLocant));
+			}
 			locantEl.detach();
 		}
 	}

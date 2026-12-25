@@ -175,11 +175,24 @@ class StructureBuildingMethods {
 		Fragment frag = group.getFrag();
 		if (frag.getOutAtomCount() >=1 && subBracketOrRoot.getAttribute(LOCANT_ATR) != null){
 			String locantString = subBracketOrRoot.getAttributeValue(LOCANT_ATR);
-			if (frag.getOutAtomCount() >1){
+			String bridgeLocant = subBracketOrRoot.getAttributeValue(BRIDGELOCANT_ATR);
+			if (frag.getOutAtomCount() >1 && bridgeLocant == null){
 				checkAndApplySpecialCaseWhereOutAtomsCanBeCombinedOrThrow(frag, group);
 			}
 			if (subBracketOrRoot.getAttribute(MULTIPLIER_ATR) != null) {//e.g. 1,2-diethyl
 				multiplyOutAndSubstitute(state, subBracketOrRoot);
+			}
+			else if (bridgeLocant != null) {//e.g. 1,2-O-isopropylidene
+				Atom firstAtom = findSubstitutionTarget(subBracketOrRoot, locantString);
+				Atom secondAtom = findSubstitutionTarget(subBracketOrRoot, bridgeLocant);
+				if (firstAtom == null || secondAtom == null) {
+					throw new StructureBuildingException("Cannot find in scope fragment with atom with locant " + (firstAtom == null ? locantString : bridgeLocant) + ".");
+				}
+				if (MATCH_ELEMENT_SYMBOL.matcher(locantString).lookingAt() && !locantString.matches(".*\\d.*") && countSubstitutableAtomsOfElement(firstAtom.getFrag(), firstAtom.getElement()) > 2) {
+					throw new StructureBuildingException("Locants: " + locantString + "," + bridgeLocant + " are ambiguous");//e.g. O,O'-isopropylidene-D-glucose
+				}
+				group.addAttribute(new Attribute(RESOLVED_ATR, "yes"));
+				bridgeAtomsSubstitutively(state, frag, firstAtom, secondAtom);
 			}
 			else{
 				Atom atomToSubstituteAt = findSubstitutionTarget(subBracketOrRoot, locantString);
@@ -335,6 +348,8 @@ class StructureBuildingMethods {
 		if (locantsAtrValue != null){
 			locants = locantsAtrValue.split(",");
 		}
+		String bridgeLocantsAtrValue = subOrBracket.getAttributeValue(BRIDGELOCANT_ATR);
+		String[] bridgeLocants = bridgeLocantsAtrValue != null ? bridgeLocantsAtrValue.split(",") : null;
 		Element parentWordOrBracket = subOrBracket.getParent();
 		int indexOfSubOrBracket = parentWordOrBracket.indexOf(subOrBracket);
 		subOrBracket.detach();
@@ -365,6 +380,9 @@ class StructureBuildingMethods {
 			if (locants != null){
 				parentWordOrBracket.insertChild(currentElement, indexOfSubOrBracket);
 				currentElement.getAttribute(LOCANT_ATR).setValue(locants[i]);
+				if (bridgeLocants != null) {
+					currentElement.getAttribute(BRIDGELOCANT_ATR).setValue(bridgeLocants[i]);
+				}
 				performLocantedSubstitutiveOperations(state, currentElement);
 				currentElement.detach();
 			}
@@ -2405,10 +2423,41 @@ class StructureBuildingMethods {
 			}
 		}
 		OutAtom out = fragToBeJoined.getOutAtom(0);
-		Atom from = out.getAtom();
+		Atom from = findAtomForRadicalOfSubstituent(state, fragToBeJoined, out);
 		int bondOrder = out.getValency();
+		fragToBeJoined.removeOutAtom(out);
+		if (atomToJoinTo.getElement().isChalcogen() ) {
+			atomToJoinTo.getFrag().removeFunctionalAtom(atomToJoinTo);
+		}
+
+		state.fragManager.createBond(from, atomToJoinTo, bondOrder);
+		if (LOG.isTraceEnabled()){
+			LOG.trace("Substitutively bonded " + from.getID() + " (" + from.getFrag().getTokenEl().getValue() + ") " + atomToJoinTo.getID() + " (" + atomToJoinTo.getFrag().getTokenEl().getValue() + ")");
+		}
+	}
+
+	private static int countSubstitutableAtomsOfElement(Fragment frag, ChemEl element) {
+		int count = 0;
+		for (Atom atom : frag) {
+			if (atom.getElement() == element && calculateSubstitutableHydrogenAtoms(atom) > 0) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	/**
+	 * Determines which atom of a substituent forms the bond described by the given outAtom
+	 * @param state
+	 * @param fragToBeJoined
+	 * @param out
+	 * @return
+	 * @throws StructureBuildingException
+	 */
+	private static Atom findAtomForRadicalOfSubstituent(BuildState state, Fragment fragToBeJoined, OutAtom out) throws StructureBuildingException {
+		Atom from = out.getAtom();
 		if (!out.isSetExplicitly()){//not set explicitly so may be an inappropriate atom
-			List<Atom> possibleAtoms = FragmentTools.findnAtomsForSubstitution(fragToBeJoined.getAtomList(), from, 1, bondOrder, false);
+			List<Atom> possibleAtoms = FragmentTools.findnAtomsForSubstitution(fragToBeJoined.getAtomList(), from, 1, out.getValency(), false);
 			if (possibleAtoms == null){
 				throw new StructureBuildingException("Failed to assign all unlocanted radicals to actual atoms without violating valency");
 			}
@@ -2419,15 +2468,50 @@ class StructureBuildingMethods {
 			}
 			from = possibleAtoms.get(0);
 		}
-		fragToBeJoined.removeOutAtom(out);
-		if (atomToJoinTo.getElement().isChalcogen() ) {
-			atomToJoinTo.getFrag().removeFunctionalAtom(atomToJoinTo);
-		}
+		return from;
+	}
 
-		state.fragManager.createBond(from, atomToJoinTo, bondOrder);
-		if (LOG.isTraceEnabled()){
-			LOG.trace("Substitutively bonded " + from.getID() + " (" + from.getFrag().getTokenEl().getValue() + ") " + atomToJoinTo.getID() + " (" + atomToJoinTo.getFrag().getTokenEl().getValue() + ")");
+	/**
+	 * Forms single bonds between a divalent substituent and two atoms of the same fragment e.g. 1,2-O-isopropylidene or 3,5-O-(disiloxane-1,3-diyl)
+	 * @param state
+	 * @param bridgingFragment
+	 * @param firstAtom
+	 * @param secondAtom
+	 * @throws StructureBuildingException
+	 */
+	private static void bridgeAtomsSubstitutively(BuildState state, Fragment bridgingFragment, Atom firstAtom, Atom secondAtom) throws StructureBuildingException {
+		if (firstAtom.equals(secondAtom) || !firstAtom.getFrag().equals(secondAtom.getFrag())) {
+			throw new StructureBuildingException("A bridging substituent must connect two different atoms of the same group");
 		}
+		int outAtomCount = bridgingFragment.getOutAtomCount();
+		Atom from1;
+		Atom from2;
+		if (outAtomCount == 1 && (bridgingFragment.getOutAtom(0).getValency() == 2 || bridgingFragment.getTokenEl().getAttribute(IMINOLIKE_ATR) != null)) {
+			OutAtom out = bridgingFragment.getOutAtom(0);
+			out.setValency(2);
+			from1 = findAtomForRadicalOfSubstituent(state, bridgingFragment, out);
+			from2 = from1;
+			bridgingFragment.removeOutAtom(out);
+		}
+		else if (outAtomCount == 2 && bridgingFragment.getOutAtom(0).getValency() == 1 && bridgingFragment.getOutAtom(1).getValency() == 1) {
+			OutAtom out1 = bridgingFragment.getOutAtom(0);
+			OutAtom out2 = bridgingFragment.getOutAtom(1);
+			from1 = findAtomForRadicalOfSubstituent(state, bridgingFragment, out1);
+			bridgingFragment.removeOutAtom(out1);
+			from2 = findAtomForRadicalOfSubstituent(state, bridgingFragment, out2);
+			bridgingFragment.removeOutAtom(out2);
+		}
+		else {
+			throw new StructureBuildingException(bridgingFragment.getTokenEl().getValue() + " is not divalent, so cannot connect two positions");
+		}
+		for (Atom atom : new Atom[]{firstAtom, secondAtom}) {
+			if (atom.getElement().isChalcogen()) {
+				atom.getFrag().removeFunctionalAtom(atom);
+			}
+		}
+		state.fragManager.createBond(from1, firstAtom, 1);
+		state.fragManager.createBond(from2, secondAtom, 1);
+		CycleDetector.assignWhetherAtomsAreInCycles(firstAtom.getFrag());
 	}
 
 	/**

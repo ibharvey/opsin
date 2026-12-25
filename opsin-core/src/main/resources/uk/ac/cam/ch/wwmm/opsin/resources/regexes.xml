@@ -253,7 +253,7 @@ does not define a CFG.
 	<regex name="%locantedGroupAddingSuffixAllowedBeforeSuffix%" value="(%locantGroup%%multiplier%?%bracketedIupacIsotope%?(%groupAddingSuffixBeforeSuffix%|%groupAddingSuffixBeforeSuffixRequiresLocant%))"/>
 	<regex name="%rootEnding%" value="(%inlineChargeGroup%?(%boughtonIsotope%?%locantedGroupAddingSuffixAllowedBeforeSuffix%?%suffixGroup%)?)"/>
 
-	<regex name="%locantOpenBracket%" value="(%stereochemistry%*(%dlStereochemistryPrefix%?(%relativeCisTrans%|%locantGroupNoStartingHyphen%{1,2}))?%stereochemistry%*(%multiplier%%locant%?)?%openBracket%%hyphen%?)"/>
+	<regex name="%locantOpenBracket%" value="(%stereochemistry%*(%dlStereochemistryPrefix%?(%relativeCisTrans%|%locantGroupNoStartingHyphen%{1,2}))?%stereochemistry%*(%colonOrSemiColonDelimitedLocant%?%multiplier%%locant%?)?%openBracket%%hyphen%?)"/>
 	<regex name="%alkaneStemSystematicThousands%" value="(((%alkaneStemUnits%%a%?)?(%alkaneStemTens%%a%?)?|(%alkaneStemEleven%%a%?)?)(%alkaneStemHundreds%%a%?)?%alkaneStemThousands%)"/>
 	<regex name="%alkaneStemSystematicHundreds%" value="(((%alkaneStemUnits%%a%?)?(%alkaneStemTens%%a%?)?|(%alkaneStemEleven%%a%?)?)%alkaneStemHundreds%)"/>
 	<regex name="%alkaneStemSystematicTens%" value="((%alkaneStemUnits%%a%?)?%alkaneStemTens%)"/>
@@ -404,7 +404,7 @@ does not define a CFG.
 	<regex name="%allOtherSubstituents%" value = "(%simpleSubstituents%|%chainSubstituent%|%acidSubstituent%|(%groupStemAllowingInlineSuffixes%|%groupStemAllowingAllSuffixes%)%e%?%inlineEndings%)"/>
 	<regex name="%subsituentBody%" value= "((%ringNonDetachableFeatures%%allRingSubstituents%|(%acyclicNonDetachableFeatures%|%bracketedIupacIsotopeCountOptional%)%allOtherSubstituents%)%boughtonIsotope%?)"/>
 	<regex name="%amineMeaningNitriloSubstituent%" value = "(%openBracket%*%multiplier%%openBracket%*%amineMeaningNitrilo%%closeBracket%*%interSubstituentHyphen%?)"/><!--needed to avoid "amine" being parsed as a substituent-->
-	<regex name="%substituent%" value= "((%detachableHeteroReplacement%*%locantOpenBracket%*%locantGroupNoStartingHyphen%?%stereochemistry%*(%relativeCisTrans%|%dlStereochemistryPrefix%?%locantGroupNoStartingHyphen%)?%multiplier%{0,2}(%subsituentBody%%closeBracket%*%interSubstituentHyphen%?|%hydroGroup%|%ringBridge%|%skeletalModification%)|%amineMeaningNitriloSubstituent%)%endOfSubstituent%)"/>
+	<regex name="%substituent%" value= "((%detachableHeteroReplacement%*%locantOpenBracket%*%locantGroupNoStartingHyphen%?%stereochemistry%*(%relativeCisTrans%|%dlStereochemistryPrefix%?%locantGroupNoStartingHyphen%)?(%multiplier%{0,2}|%colonOrSemiColonDelimitedLocant%%multiplier%)(%subsituentBody%%closeBracket%*%interSubstituentHyphen%?|%hydroGroup%|%ringBridge%|%skeletalModification%)|%amineMeaningNitriloSubstituent%)%endOfSubstituent%)"/>
 
 	<!--e.g. perylene-3,4:9,10-bis(dicarboximide), 3,4:9,10-perylenebis(dicarboximide)-->
 	<regex name="%multipliedCycleFormingSuffix%" value = "(%multiplier%%hyphen%?%optionalOpenBracket%%cycleFormingSuffix%%optionalCloseBracket%|%multiplier%%cycleFormingSuffix%)"/>
