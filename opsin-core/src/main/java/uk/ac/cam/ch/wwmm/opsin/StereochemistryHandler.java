@@ -1365,7 +1365,10 @@ class StereochemistryHandler {
 					if (alphaBetaClockWiseAtomOrdering==null){
 						throw new StructureBuildingException("Identified fragment is not known to be able to support alpha/beta stereochemistry");
 					}
-					applyAlphaBetaStereochemistryToStereoCentre(potentialStereoAtom, fragment, alphaBetaClockWiseAtomOrdering, alphaOrBeta, substituentGroup);
+					if (fragment.getTokenEl().getAttribute(ENANTIOMER_ATR) != null) {//ent- inverts all alpha/beta
+						alphaOrBeta = alphaOrBeta.equals("alpha") ? "beta" : "alpha";
+					}
+					applyAlphaBetaStereochemistryToStereoCentre(potentialStereoAtom, fragment, alphaBetaClockWiseAtomOrdering, alphaOrBeta, substituentGroup, stereoChemistryEl);
 				}
 				notExplicitlyDefinedStereoCentreMap.remove(potentialStereoAtom);
 				return;
@@ -1404,9 +1407,10 @@ class StereochemistryHandler {
 	 * @param alphaBetaClockWiseAtomOrdering
 	 * @param alphaOrBeta
 	 * @param substituentGroup 
+	 * @param stereoChemistryEl
 	 * @throws StructureBuildingException
 	 */
-	private void applyAlphaBetaStereochemistryToStereoCentre(Atom stereoAtom, Fragment fragment, String alphaBetaClockWiseAtomOrdering, String alphaOrBeta, Fragment substituentGroup) throws StructureBuildingException {
+	private void applyAlphaBetaStereochemistryToStereoCentre(Atom stereoAtom, Fragment fragment, String alphaBetaClockWiseAtomOrdering, String alphaOrBeta, Fragment substituentGroup, Element stereoChemistryEl) throws StructureBuildingException {
 		List<String> ringOrder = StringTools.arrayToList(alphaBetaClockWiseAtomOrdering.split("/"));
 		int positionInList = ringOrder.indexOf(stereoAtom.getFirstLocant());
 		if (stereoAtom.getAtomIsInACycle() && positionInList!=-1){
@@ -1417,8 +1421,9 @@ class StereochemistryHandler {
 				int nextindice = positionInList==ringOrder.size()-1? 0: positionInList +1;
 				atomRefs4[0] = fragment.getAtomByLocantOrThrow(ringOrder.get(previousIndice));
 				atomRefs4[3] = fragment.getAtomByLocantOrThrow(ringOrder.get(nextindice));
-				neighbours.remove(atomRefs4[0]);
-				neighbours.remove(atomRefs4[3]);
+				if (!neighbours.remove(atomRefs4[0]) || !neighbours.remove(atomRefs4[3])) {//e.g. bond was broken by seco
+					throw new StructureBuildingException("Unsupported stereocentre type for alpha/beta stereochemistry");
+				}
 				Atom a1 =neighbours.get(0);
 				Atom a2 =neighbours.get(1);
 				if ((fragment.getAtomList().contains(a1) && ringOrder.contains(a1.getFirstLocant()))){
@@ -1429,6 +1434,14 @@ class StereochemistryHandler {
 					atomRefs4[1]=a2;
 					atomRefs4[2]=a1;
 				}
+				else if (Boolean.TRUE.equals(a1.getProperty(Atom.IS_INTERIOR_RING_ATOM))) {
+					atomRefs4[1]=a1;
+					atomRefs4[2]=a2;
+				}
+				else if (Boolean.TRUE.equals(a2.getProperty(Atom.IS_INTERIOR_RING_ATOM))) {
+					atomRefs4[1]=a2;
+					atomRefs4[2]=a1;
+				}
 				else if (a1.getElement() == ChemEl.H && a2.getElement() != ChemEl.H){
 					atomRefs4[1]=a2;
 					atomRefs4[2]=a1;
@@ -1436,7 +1449,7 @@ class StereochemistryHandler {
 				else if (a2.getElement() == ChemEl.H && a1.getElement() != ChemEl.H){
 					atomRefs4[1]=a1;
 					atomRefs4[2]=a2;
-				}//TODO support case where alpha/beta are applied prior to a suffix (and the stereocentre doesn't have a hydrogen) e.g. 17alpha-yl
+				}
 				else if (substituentGroup !=null && fragment !=substituentGroup && substituentGroup.getAtomList().contains(a1)){
 					atomRefs4[1]=a1;
 					atomRefs4[2]=a2;
@@ -1444,6 +1457,11 @@ class StereochemistryHandler {
 				else if (substituentGroup !=null && fragment !=substituentGroup && substituentGroup.getAtomList().contains(a2)){
 					atomRefs4[1]=a2;
 					atomRefs4[2]=a1;
+				}
+				else if (refersToSuffix(stereoChemistryEl, fragment) && isPrefixSubstituent(a1, fragment) != isPrefixSubstituent(a2, fragment)) {//e.g. 17beta-methylandrostan-17alpha-yl
+					boolean a1IsPrefix = isPrefixSubstituent(a1, fragment);
+					atomRefs4[1]= a1IsPrefix ? a2 : a1;
+					atomRefs4[2]= a1IsPrefix ? a1 : a2;
 				}
 				else{
 					throw new StructureBuildingException("alpha/beta stereochemistry could not be determined at position " +stereoAtom.getFirstLocant());
@@ -1484,6 +1502,36 @@ class StereochemistryHandler {
 		}
 	}
 
+
+	/**
+	 * Is the stereochemistry between the fragment's group and one of its suffixes
+	 * @param stereoChemistryEl
+	 * @param fragment
+	 * @return
+	 */
+	private static boolean refersToSuffix(Element stereoChemistryEl, Fragment fragment) {
+		Element group = fragment.getTokenEl();
+		Element parent = stereoChemistryEl.getParent();
+		return parent == group.getParent() && parent.indexOf(stereoChemistryEl) > parent.indexOf(group);
+	}
+
+	/**
+	 * Is the atom part of a substituent cited in front of the fragment's group, as opposed to being from a suffix or what the fragment is a substituent of
+	 * @param atom
+	 * @param fragment
+	 * @return
+	 */
+	private static boolean isPrefixSubstituent(Atom atom, Fragment fragment) {
+		Element fragmentSubOrRoot = fragment.getTokenEl().getParent();
+		for (Element el = OpsinTools.getPreviousSibling(fragmentSubOrRoot); el != null; el = OpsinTools.getPreviousSibling(el)) {
+			for (Element group : OpsinTools.getDescendantElementsWithTagName(el, GROUP_EL)) {
+				if (group.getFrag().getAtomList().contains(atom)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 
 	/**
 	 * Applies carbohydate configurational prefixes to the appropriate carbohydrateStem

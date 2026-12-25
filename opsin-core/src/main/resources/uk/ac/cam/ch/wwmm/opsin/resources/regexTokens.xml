@@ -77,8 +77,20 @@
 	<regexToken regex="(ez?|EZ?|[Zz])" symbol="æ" type="EorZ" tagname="stereoChemistry" determinise="yes"/><!--unbracketted E or Z for stereochemistry-->
 	<regexToken regex="(?&lt;![A-Za-z])" symbol="Ă" ignoreWhenWritingXML="yes" tagname="NA"/><!--not preceded by letter -->
 	<regexToken regex="(?![A-Za-z])" symbol="ă" ignoreWhenWritingXML="yes" tagname="NA"/><!--not followed by letter -->
-	<regex name="%alphaBetaLocant%" regex="([1-9][0-9]?([abx]|[aA][lL][pP][hH][aA]|[bB][eE][tT][aA]|[xX][iI]))"/>
+	<regex name="%alphaBetaLocant%" regex="([1-9][0-9]?([abx]|[a-g]?([aA][lL][pP][hH][aA]|[bB][eE][tT][aA]|[xX][iI])))"/>
 	<regexToken regex="((%alphaBetaLocant%,|%locantTypes%,)*(%alphaBetaLocant%,(%alphaBetaLocant%,|%locantTypes%,)*(%alphaBetaLocant%-?|%locantTypes%-|%locantTypesOptionalHyphen%-?)|%alphaBetaLocant%-?))" symbol="¹" type="alphaOrBeta" tagname="stereoChemistry" determinise="yes"/>
+
+	<!--Modifications of the skeleton or configuration of a natural product. Locants are required. A hydrogen orientation is allowed in front as abeo typically requires this e.g. (3alphaH)-5(4->3)-abeo -->
+	<regex name="%skeletalMultiplier%" regex="([dD][iI]|[tT][rR][iI]|[tT][eE][tT][rR][aA]|[pP][eE][nN][tT][aA]|[hH][eE][xX][aA])"/>
+	<regex name="%skeletalLocant%" regex="([1-9][0-9]*'*[a-g]?([aA][lL][pP][hH][aA]|[bB][eE][tT][aA])?)"/>
+	<regex name="%homoLocant%" regex="([1-9][0-9]*'*(\([1-9][0-9]*'*\))?[a-g])"/>
+	<regex name="%orientedHydrogens%" regex="(\([1-9][0-9]*([aA][lL][pP][hH][aA]|[bB][eE][tT][aA])H(,[1-9][0-9]*([aA][lL][pP][hH][aA]|[bB][eE][tT][aA])H)*\)-?)"/>
+	<regex name="%norApoEpi%" regex="((%locant%,)*%locant%-%skeletalMultiplier%?([nN][oO][rR]|[aA][pP][oO]|[eE][pP][iI]))"/>
+	<regex name="%homo%" regex="((%homoLocant%,)*%homoLocant%-%skeletalMultiplier%?[hH][oO][mM][oO])"/>
+	<regex name="%cycloSeco%" regex="(%skeletalLocant%,%skeletalLocant%(:%skeletalLocant%,%skeletalLocant%)*-%skeletalMultiplier%?([cC][yY][cC][lL][oO]|[sS][eE][cC][oO]))"/>
+	<regex name="%abeoRetro%" regex="(%locant%\(%locant%->%locant%\)-?[aA][bB][eE][oO]|%locant%,%locant%-[rR][eE][tT][rR][oO])"/>
+	<regex name="%skeletalModifications%" regex="(%orientedHydrogens%?(%norApoEpi%|%homo%|%cycloSeco%|%abeoRetro%|[dD][eE][sS]-[A-D](,[A-D])*)-?)+"/>
+	<regexToken regex="([eE][nN][tT]-|([eE][nN][tT]-)?(%indicatedHydrogen%(,%indicatedHydrogen%)*-)?%skeletalModifications%)" symbol="Š" tagname="skeletalModification" determinise="yes"/>
 	<regex name="%relativeOrientationStereochemTerm%" regex="((%locant%-?)?([eE][xX][oO]|[eE][nN][dD][oO]|[sS][yY][nN]|[aA][nN][tT][iI]))"/>
 	<regex name="%cisTransOptionallyLocanted%" regex="((%locantTypes%-?)?([cC][iI][sS]|[tT][rR][aA][nN][sS]))"/>
 	<regex name="%stereochemPossibilities%" regex="((%locantTypes%(%openBracket%%locantTypes%%closeBracket%)?)?([EZez]|EZ|ez|[RSrs](\^?\*)?|RS|RorS|SorR|RandS|SandR|EorZ|ZorE|EandZ|ZandE|[sS][eE][qQ]([cC][iI][sS]|[tT][rR][aA][nN][sS])|R/S|rs|r/s|SR|M|P|Ra|Sa|Sp|Rp)|%locantTypes%(%openBracket%%locantTypes%%closeBracket%)?([mp]|[xX][iI])|%cisTransOptionallyLocanted%|%alphaBetaLocant%|%relativeOrientationStereochemTerm%)"/>

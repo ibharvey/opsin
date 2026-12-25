@@ -97,3 +97,10 @@ di[(2H)hydro]naphthalene
 (N-2H3)propanamide
 guanosine 5'-(dihydrogen methylenediphosphonate)
 1D-glucose
+5a-homo-5alpha-androstane
+6-nor-cholesterol
+3,4-nor-5alpha-androstane
+4-norbenzene
+5-apo-androstane
+des-D-5alpha-pregnane
+3beta-hydroxy-ent-5alpha-androstane

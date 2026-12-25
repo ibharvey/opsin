@@ -177,6 +177,9 @@ class XmlDeclarations {
 	/**Indicates replacement of a group by hydrogen e.g. deoxy means replace OH with H*/
 	static final String SUBTRACTIVEPREFIX_EL ="subtractivePrefix";
 
+	/**Modifies the skeleton or configuration of a natural product e.g. 4-nor, 13(17)a-homo, 2,3-seco, ent*/
+	static final String SKELETALMODIFICATION_EL ="skeletalModification";
+
 	/**A suffix e.g. amide, al, yl etc.*/
 	static final String SUFFIX_EL ="suffix";
 
@@ -226,6 +229,9 @@ class XmlDeclarations {
 
 	/**Listed in a clockwise order, the locants of the atoms that define a pseudo 2D plane for alpha/beta stereochemistry */
 	static final String ALPHABETACLOCKWISEATOMORDERING_ATR="alphaBetaClockWiseAtomOrdering";
+
+	/**Set on a natural product when ent- applies to it, hence alpha/beta have the opposite of their normal meaning*/
+	static final String ENANTIOMER_ATR="enantiomer";
 
 	/**For elements, the typical oxidation states (comma separated) then a colon and the maximum oxidation station*/
 	static final String COMMONOXIDATIONSTATESANDMAX_ATR = "commonOxidationStatesAndMax";

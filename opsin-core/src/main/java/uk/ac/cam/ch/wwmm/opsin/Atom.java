@@ -64,6 +64,8 @@ class Atom {
 	static final PropertyKey<Boolean> ISALDEHYDE = new PropertyKey<>("isAldehyde");
 	/** Indicates that this atom is an anomeric atom in a cyclised carbohydrate*/
 	static final PropertyKey<Boolean> ISANOMERIC = new PropertyKey<>("isAnomeric");
+	/**Set on atoms inserted into the ring system of a natural product other than on its perimeter. (relevant to the meaning of alpha/beta)*/
+	static final PropertyKey<Boolean> IS_INTERIOR_RING_ATOM = new PropertyKey<>("isInteriorRingAtom");
 	/** Transient integer used to indicate traversal of fragments*/
 	static final PropertyKey<Integer> VISITED = new PropertyKey<>("visited");
 	

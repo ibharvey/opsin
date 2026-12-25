@@ -152,6 +152,7 @@ class ComponentProcessor {
 			for (Element group : groups) {
 				Fragment thisFrag = resolveGroup(state, group);
 				processChargeAndOxidationNumberSpecification(group, thisFrag);//e.g. mercury(2+) or mercury(II)
+				SkeletalModifier.applyModifications(state, group);//e.g. 4-nor in front of a steroid
 			}
 			
 			applyCyclitolDLPrefixes(word);

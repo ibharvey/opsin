@@ -128,6 +128,7 @@ does not define a CFG.
 	<regex name="%inlineSuffixAllowingPrefixes%" value="Û"/>
 	<regex name="%dlStereochemistry%" value="Ü"/>
 	<regex name="%subtractivePrefix%" value="Ý"/>
+	<regex name="%skeletalModification%" value="Š"/><!--must be in front of a natural product-->
 	<regex name="%canBeDlPrefixedSimpleGroup%" value="Þ"/>
 	<regex name="%trivialRingSubstituent%" value="ß"/>
 	<regex name="%carbohydrateConfigurationalPrefix%" value="à"/>
@@ -382,7 +383,7 @@ does not define a CFG.
 	<regex name="%allOtherSubstituents%" value = "(%simpleSubstituents%|%chainSubstituent%|%acidSubstituent%|(%groupStemAllowingInlineSuffixes%|%groupStemAllowingAllSuffixes%)%e%?%inlineEndings%)"/>
 	<regex name="%subsituentBody%" value= "((%ringNonDetachableFeatures%%allRingSubstituents%|(%acyclicNonDetachableFeatures%|%bracketedIupacIsotopeCountOptional%)%allOtherSubstituents%)%boughtonIsotope%?)"/>
 	<regex name="%amineMeaningNitriloSubstituent%" value = "(%openBracket%*%multiplier%%openBracket%*%amineMeaningNitrilo%%closeBracket%*%interSubstituentHyphen%?)"/><!--needed to avoid "amine" being parsed as a substituent-->
-	<regex name="%substituent%" value= "((%detachableHeteroReplacement%*%locantOpenBracket%*%locantGroupNoStartingHyphen%?%stereochemistry%*(%relativeCisTrans%|%dlStereochemistryPrefix%?%locantGroupNoStartingHyphen%)?%multiplier%{0,2}(%subsituentBody%%closeBracket%*%interSubstituentHyphen%?|%hydroGroup%|%ringBridge%)|%amineMeaningNitriloSubstituent%)%endOfSubstituent%)"/>
+	<regex name="%substituent%" value= "((%detachableHeteroReplacement%*%locantOpenBracket%*%locantGroupNoStartingHyphen%?%stereochemistry%*(%relativeCisTrans%|%dlStereochemistryPrefix%?%locantGroupNoStartingHyphen%)?%multiplier%{0,2}(%subsituentBody%%closeBracket%*%interSubstituentHyphen%?|%hydroGroup%|%ringBridge%|%skeletalModification%)|%amineMeaningNitriloSubstituent%)%endOfSubstituent%)"/>
 
 	<regex name="%allRingGroups%" value = "(((%ringGroupOrFusedRingSystem%|%ringAssembly%|%structuralOpenBracket%%ringAssembly%%structuralCloseBracket%|%polycyclicSpiroGroup%)(%rootEnding%|%conjunctiveSideChainRoot%)|%phaneSystem%%rootEnding%|%preSuffixedRing%)%boughtonIsotope%?)"/>
 	<regex name="%allOtherSuffixableGroups%" value = "(((%groupStemAllowingAllSuffixes%%e%?|%chainGroup%)%rootEnding%|%acidGroup%|%groupStemAllowingInlineSuffixes%%e%?%inlineChargeGroup%?)%boughtonIsotope%?)"/>

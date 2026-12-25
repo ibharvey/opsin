@@ -208,6 +208,12 @@ public class NomenclatureIntegrationTest {
 	}
 
 	@ParameterizedTest
+	@CsvFileSource(resources = "naturalProducts.txt", delimiter='\t')
+	public void testNaturalProducts(String name, String expectedInchi) {
+		checkName(name, expectedInchi);
+	}
+
+	@ParameterizedTest
 	@CsvFileSource(resources = "miscellany.txt", delimiter='\t')
 	public void testMiscellany(String name, String expectedInchi) {
 		checkName(name, expectedInchi);

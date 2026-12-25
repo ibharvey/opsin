@@ -78,6 +78,7 @@ class ComponentGenerator {
 	private static final Pattern matchRS = Pattern.compile("[Rr]/?\\^?[*Ss]?|[Ss]\\^?[*Rr]?|R(?:[Oo][Rr]|[Aa][Nn][Dd])S|S(?:[Oo][Rr]|[Aa][Nn][Dd])R");
 	private static final Pattern matchEZ = Pattern.compile("[EZez]|[Ee][Zz]|[EZ]\\*|EandZ|EorZ|[sS][eE][qQ](?:[cC][iI][sS]|[tT][rR][aA][nN][sS])");
 	private static final Pattern matchAlphaBetaStereochem = Pattern.compile("a|b|x|[aA][lL][pP][hH][aA]|[bB][eE][tT][aA]|[xX][iI]");
+	private static final Pattern matchLocantBeforeAlphaBeta = Pattern.compile("\\d+(?:[a-g](?=alpha|beta|xi))?", Pattern.CASE_INSENSITIVE);
 	private static final Pattern matchFunctionalReplacementPrefix = Pattern.compile("thio|seleno|telluro|peroxy|dithioperoxy|amido|imido", Pattern.CASE_INSENSITIVE);
 	private static final Pattern matchCisTrans = Pattern.compile("[cC][iI][sS]|[tT][rR][aA][nN][sS]");
 	private static final Pattern matchEndoExoSynAnti = Pattern.compile("[eE][xX][oO]|[eE][nN][dD][oO]|[sS][yY][nN]|[aA][nN][tT][iI]");
@@ -108,6 +109,7 @@ class ComponentGenerator {
 	 * @throws ComponentGenerationException
 	 */
 	void processParse(Element parse) throws ComponentGenerationException {
+		SkeletalModifier.moveModificationsToNaturalProducts(parse);//e.g. 4-nor in front of a steroid
 		List<Element> substituentsAndRoot = OpsinTools.getDescendantElementsWithTagNames(parse, new String[]{SUBSTITUENT_EL, ROOT_EL});
 
 		for (Element subOrRoot: substituentsAndRoot) {
@@ -1272,10 +1274,10 @@ class ComponentGenerator {
 		List<String> locants = new ArrayList<>();
 		boolean createLocantsEl =false;
 		for (String stereoChemistryDescriptor : stereoChemistryDescriptors) {
-			Matcher digitMatcher  = MATCH_DIGITS.matcher(stereoChemistryDescriptor);
+			Matcher digitMatcher  = matchLocantBeforeAlphaBeta.matcher(stereoChemistryDescriptor);
 			if (digitMatcher.lookingAt()){
 				String locant = digitMatcher.group();
-				String possibleAlphaBeta = digitMatcher.replaceAll("");
+				String possibleAlphaBeta = stereoChemistryDescriptor.substring(digitMatcher.end());
 		        locants.add(locant);
 				Matcher alphaBetaMatcher = matchAlphaBetaStereochem.matcher(possibleAlphaBeta);
 				if (alphaBetaMatcher.matches()){
