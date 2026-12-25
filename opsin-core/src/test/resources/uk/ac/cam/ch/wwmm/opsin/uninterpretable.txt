@@ -95,3 +95,4 @@ di[(2H)hydro]naphthalene
 1,4-di[(2H2)hydro]pyridine
 (1-2H2)propane
 (N-2H3)propanamide
+guanosine 5'-(dihydrogen methylenediphosphonate)

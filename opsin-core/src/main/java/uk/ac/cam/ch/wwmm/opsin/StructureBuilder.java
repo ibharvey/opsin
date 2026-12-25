@@ -1547,6 +1547,7 @@ class StructureBuilder {
 		
 		List<Atom> chosenHydroxyAtoms = new ArrayList<>();
 		List<BuildResults> ateBuildResults = new ArrayList<>();
+		List<Integer> ateBuildResultsFunctionalAtomCounts = new ArrayList<>();
 		for (int i = 1; i < words.size(); i++) {
 			Element ateWord = words.get(i);
 			BuildResults wordBr = new BuildResults(ateWord);
@@ -1572,6 +1573,7 @@ class StructureBuilder {
 					}
 				}
 				ateBuildResults.add(wordBr);
+				ateBuildResultsFunctionalAtomCounts.add(wordBr.getFunctionalAtomCount());
 			}
 			else {
 				return false;
@@ -1603,6 +1605,26 @@ class StructureBuilder {
 					Atom atomToDefunctionalise = br.getFunctionalAtom(j);
 					br.removeFunctionalAtom(j);
 					atomToDefunctionalise.neutraliseCharge();
+				}
+			}
+			else if (ateGroup.getAttribute(NUMBEROFFUNCTIONALATOMSTOREMOVE_ATR) != null) {
+				//a substituent may have used a hydroxy that was formed from an explicit hydrogen e.g. the ethyl of 5'-(ethyl hydrogen phosphate)
+				int hydrogensRequested = Integer.parseInt(ateGroup.getAttributeValue(NUMBEROFFUNCTIONALATOMSTOREMOVE_ATR));
+				int hydroxyCount = FragmentTools.findHydroxyLikeTerminalAtoms(ateGroup.getFrag().getAtomList(), ChemEl.O).size();
+				for (int j = br.getFunctionalAtomCount() -1; j >= 1 && hydroxyCount < hydrogensRequested; j--) {
+					Atom functionalAtom = br.getFunctionalAtom(j);
+					if (functionalAtom.getElement() == ChemEl.O) {
+						br.removeFunctionalAtom(j);
+						functionalAtom.neutraliseCharge();
+						hydroxyCount++;
+					}
+				}
+			}
+			String acidHydrogenCount = ateWord.getAttributeValue(NUMBEROFACIDHYDROGENS_ATR);
+			if (acidHydrogenCount != null) {
+				int functionalAtomCount = ateBuildResultsFunctionalAtomCounts.get(i);
+				if (functionalAtomCount - 1 != Integer.parseInt(acidHydrogenCount)) {
+					throw new StructureBuildingException(acidHydrogenCount + " hydrogens were specified but ester formation leaves " + (functionalAtomCount - 1));
 				}
 			}
 			Atom functionalAtom = br.getFunctionalAtom(0);
@@ -1704,6 +1726,9 @@ class StructureBuilder {
 		OpsinTools.insertAfter(wordRule, newWordRule);
 		for (int i = 1; i < words.size(); i++) {
 			Element word = words.get(i);
+			if (word.getAttribute(NUMBEROFACIDHYDROGENS_ATR) != null) {
+				throw new StructureBuildingException("Hydrogen is not meant as a substituent in this context!");
+			}
 			//Word-level locants refer to ester formation and cannot be used by independent components.
 			String locant = word.getAttributeValue(LOCANT_ATR);
 			if (locant != null) {

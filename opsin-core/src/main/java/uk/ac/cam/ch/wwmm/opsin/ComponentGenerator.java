@@ -78,6 +78,7 @@ class ComponentGenerator {
 	private static final Pattern matchRS = Pattern.compile("[Rr]/?\\^?[*Ss]?|[Ss]\\^?[*Rr]?|R(?:[Oo][Rr]|[Aa][Nn][Dd])S|S(?:[Oo][Rr]|[Aa][Nn][Dd])R");
 	private static final Pattern matchEZ = Pattern.compile("[EZez]|[Ee][Zz]|[EZ]\\*|EandZ|EorZ|[sS][eE][qQ](?:[cC][iI][sS]|[tT][rR][aA][nN][sS])");
 	private static final Pattern matchAlphaBetaStereochem = Pattern.compile("a|b|x|[aA][lL][pP][hH][aA]|[bB][eE][tT][aA]|[xX][iI]");
+	private static final Pattern matchFunctionalReplacementPrefix = Pattern.compile("thio|seleno|telluro|peroxy|dithioperoxy|amido|imido", Pattern.CASE_INSENSITIVE);
 	private static final Pattern matchCisTrans = Pattern.compile("[cC][iI][sS]|[tT][rR][aA][nN][sS]");
 	private static final Pattern matchEndoExoSynAnti = Pattern.compile("[eE][xX][oO]|[eE][nN][dD][oO]|[sS][yY][nN]|[aA][nN][tT][iI]");
 	private static final Pattern MATCH_CHALCOGEN_PAIR = Pattern.compile("(O|S|Se|Te)(O|S|Se|Te)-?");
@@ -2743,6 +2744,54 @@ class ComponentGenerator {
 	 * @param group The group to look for irregularities in.
      * @throws ComponentGenerationException
 	 */
+	/**
+	 * Skips functional replacement prefixes that are in front of a non-carboxylic acid e.g. the 2-thio of trihydrogen 2-thiodiphosphate
+	 * @param subOrRoot
+	 * @return The acid, or the input if it is not such a prefix
+	 */
+	private static Element findAcidAfterFunctionalReplacementPrefixes(Element subOrRoot) {
+		Element acid = subOrRoot;
+		while (acid != null && acid.getName().equals(SUBSTITUENT_EL)) {
+			List<Element> groups = acid.getChildElements(GROUP_EL);
+			if (groups.size() != 1 || !matchFunctionalReplacementPrefix.matcher(groups.get(0).getValue()).matches()) {
+				return subOrRoot;
+			}
+			acid = OpsinTools.getNextSibling(acid);
+		}
+		return acid != null && acid.getName().equals(ROOT_EL) ? acid : subOrRoot;
+	}
+
+	/**
+	 * Handles e.g. 5'-(trihydrogen methylenediphosphonate) where the hydrogens are distributed over the acids of a multiplicative name.
+	 * As one acid hydroxy forms the ester, the hydrogen count is only checked once the ester is formed
+	 * @param hydrogenSubstituent
+	 * @param hydrogenMultiplier
+	 * @return true if the hydrogen substituent was processed
+	 */
+	private static boolean specifyHydrogenCountOfMultipliedAcid(Element hydrogenSubstituent, Element hydrogenMultiplier) {
+		Element subsAndRootParent = hydrogenSubstituent.getParent();//the word or the bracket around the acid
+		Element word = subsAndRootParent;
+		while (word.getName().equals(BRACKET_EL) && word.getParent().getChildElements().size() == 1) {
+			word = word.getParent();
+		}
+		if (!word.getName().equals(WORD_EL)
+				|| !WordRule.potentialAlcoholEster.toString().equals(OpsinTools.getParentWordRule(word).getAttributeValue(WORDRULE_ATR))) {
+			return false;
+		}
+		Element root = subsAndRootParent.getChild(subsAndRootParent.getChildCount() - 1);
+		if (!root.getName().equals(ROOT_EL) || !root.getChild(0).getName().equals(MULTIPLIER_EL)) {
+			return false;
+		}
+		Element acid = OpsinTools.getNextSibling(root.getChild(0));
+		if (acid == null || !NONCARBOXYLICACID_TYPE_VAL.equals(acid.getAttributeValue(TYPE_ATR))) {
+			return false;
+		}
+		String count = hydrogenMultiplier != null && hydrogenMultiplier.getName().equals(MULTIPLIER_EL) ? hydrogenMultiplier.getAttributeValue(VALUE_ATR) : "1";
+		word.addAttribute(new Attribute(NUMBEROFACIDHYDROGENS_ATR, count));
+		hydrogenSubstituent.detach();
+		return true;
+	}
+
 	private void handleGroupIrregularities(Element group) throws ComponentGenerationException {
 		String groupValue =group.getValue();
 
@@ -2951,11 +3000,14 @@ class ComponentGenerator {
 			Element hydrogenParentEl = group.getParent();
 			Element nextSubOrRoot = OpsinTools.getNextSibling(hydrogenParentEl);
 			if (nextSubOrRoot!=null){
-				Element possibleSuitableAteGroup = nextSubOrRoot.getChild(0);
+				Element possibleMultiplier = OpsinTools.getPreviousSibling(group);
+				if (nextSubOrRoot.getName().equals(SUBSTITUENT_EL) && specifyHydrogenCountOfMultipliedAcid(hydrogenParentEl, possibleMultiplier)) {
+					return;
+				}
+				Element possibleSuitableAteGroup = findAcidAfterFunctionalReplacementPrefixes(nextSubOrRoot).getChild(0);
 				if (!possibleSuitableAteGroup.getName().equals(GROUP_EL) || !NONCARBOXYLICACID_TYPE_VAL.equals(possibleSuitableAteGroup.getAttributeValue(TYPE_ATR))){
 					throw new ComponentGenerationException("Hydrogen is not meant as a substituent in this context!");
 				}
-				Element possibleMultiplier = OpsinTools.getPreviousSibling(group);
 				String multiplier = "1";
 				if (possibleMultiplier!=null && possibleMultiplier.getName().equals(MULTIPLIER_EL)){
 					multiplier = possibleMultiplier.getAttributeValue(VALUE_ATR);

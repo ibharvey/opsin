@@ -287,6 +287,9 @@ class XmlDeclarations {
 	/**The mass number of the hydrogen that a hydro prefix adds e.g. 2 for (2H)hydro*/
 	static final String ISOTOPE_ATR = "isotope";
 
+	/** Used on words that describe an ester forming acid, to indicate the total number of acidic hydrogens the word should have after ester formation*/
+	static final String NUMBEROFACIDHYDROGENS_ATR = "numberOfAcidHydrogens";
+
 	/**Indicates that an element has been multiplied. Prevents badly assigning indirect locants*/
 	static final String MULTIPLIED_ATR = "multiplied";
 
