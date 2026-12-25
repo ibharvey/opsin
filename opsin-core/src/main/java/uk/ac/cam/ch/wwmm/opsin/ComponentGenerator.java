@@ -3058,10 +3058,10 @@ class ComponentGenerator {
 		}
 		else if (groupValue.equals("methylene") || groupValue.equals("methylen")) {//e.g. 3,4-methylenedioxyphenyl
 			Element nextSub = OpsinTools.getNextSibling(group.getParent());
-			if (nextSub !=null && nextSub.getName().equals(SUBSTITUENT_EL) && OpsinTools.getNextSibling(group)==null
+			if (nextSub !=null && (nextSub.getName().equals(SUBSTITUENT_EL) || nextSub.getName().equals(BRACKET_EL)) && OpsinTools.getNextSibling(group)==null
 					&& (OpsinTools.getPreviousSibling(group)==null || !OpsinTools.getPreviousSibling(group).getName().equals(MULTIPLIER_EL))){//not trimethylenedioxy
-				List<Element> children = nextSub.getChildElements();
-				if (children.size() >=2 && children.get(0).getValue().equals("di")&& children.get(1).getValue().equals("oxy")){
+				List<Element> remainingChildren = getChildrenOtherThanDiOxy(nextSub);
+				if (remainingChildren != null){
 					group.setValue(groupValue + "dioxy");
 					group.getAttribute(VALUE_ATR).setValue("C(O)O");
 					group.getAttribute(OUTIDS_ATR).setValue("2,3");
@@ -3073,10 +3073,11 @@ class ComponentGenerator {
 						group.addAttribute(new Attribute(LABELS_ATR, NONE_SUBTYPE_VAL));
 					}
 					nextSub.detach();
-					for (int i = children.size() -1 ; i >=2; i--) {
-						children.get(i).detach();
-						OpsinTools.insertAfter(group, children.get(i));
+					for (int i = remainingChildren.size() -1 ; i >=0; i--) {
+						remainingChildren.get(i).detach();
+						OpsinTools.insertAfter(group, remainingChildren.get(i));
 					}
+					removeBracketAroundSubstituent(group.getParent());
 				}
 			}
 		}
@@ -3131,9 +3132,9 @@ class ComponentGenerator {
 			}
 			else{
 				Element nextSub = OpsinTools.getNextSibling(group.getParent());
-				if (nextSub !=null && nextSub.getName().equals(SUBSTITUENT_EL) && OpsinTools.getNextSibling(group)==null){
-					List<Element> children = nextSub.getChildElements();
-					if (children.size() >=2 && children.get(0).getValue().equals("di")&& children.get(1).getValue().equals("oxy")){
+				if (nextSub !=null && (nextSub.getName().equals(SUBSTITUENT_EL) || nextSub.getName().equals(BRACKET_EL)) && OpsinTools.getNextSibling(group)==null){
+					List<Element> remainingChildren = getChildrenOtherThanDiOxy(nextSub);
+					if (remainingChildren != null){
 						group.setValue(groupValue + "dioxy");
 						group.getAttribute(VALUE_ATR).setValue("C(O)CO");
 						group.getAttribute(OUTIDS_ATR).setValue("2,4");
@@ -3145,10 +3146,11 @@ class ComponentGenerator {
 							group.addAttribute(new Attribute(LABELS_ATR, NONE_SUBTYPE_VAL));
 						}
 						nextSub.detach();
-						for (int i = children.size() -1 ; i >=2; i--) {
-							children.get(i).detach();
-							OpsinTools.insertAfter(group, children.get(i));
+						for (int i = remainingChildren.size() -1 ; i >=0; i--) {
+							remainingChildren.get(i).detach();
+							OpsinTools.insertAfter(group, remainingChildren.get(i));
 						}
+						removeBracketAroundSubstituent(group.getParent());
 					}
 				}
 			}
@@ -3630,6 +3632,63 @@ class ComponentGenerator {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Removes the bracket around a substituent that is the only thing left within it,
+	 * e.g. the brackets of [methylenebis(oxy)] once the oxy groups have been incorporated into the bridge
+	 * @param substituent
+	 */
+	private void removeBracketAroundSubstituent(Element substituent) {
+		Element bracket = substituent.getParent();
+		if (bracket == null || !bracket.getName().equals(BRACKET_EL)) {
+			return;
+		}
+		List<Element> children = bracket.getChildElements();
+		if (children.size() == 2 && children.get(0).getName().equals(LOCANT_EL) && children.get(1) == substituent) {
+			Element locant = children.get(0);
+			locant.detach();
+			substituent.insertChild(locant, 0);
+		}
+		else if (children.size() != 1 || children.get(0) != substituent) {
+			return;
+		}
+		Element parent = bracket.getParent();
+		int index = parent.indexOf(bracket);
+		substituent.detach();
+		bracket.detach();
+		parent.insertChild(substituent, index);
+	}
+
+	/**
+	 * Detects a substituent or bracket that describes two oxy groups i.e. dioxy or bis(oxy),
+	 * as cited after the bivalent group of a bridge e.g. methylenedioxy/[methylenebis(oxy)]
+	 * @param subOrBracket
+	 * @return The children of the substituent or bracket other than those describing the two oxy groups, or null if it does not describe them
+	 */
+	private List<Element> getChildrenOtherThanDiOxy(Element subOrBracket) {
+		List<Element> children = subOrBracket.getChildElements();
+		if (children.size() < 2) {
+			return null;
+		}
+		Element multiplier = children.get(0);
+		if (!multiplier.getName().equals(MULTIPLIER_EL) || !"2".equals(multiplier.getAttributeValue(VALUE_ATR))) {
+			return null;
+		}
+		Element oxy = children.get(1);
+		if (oxy.getName().equals(SUBSTITUENT_EL)) {//e.g. bis(oxy), the oxy group having been bracketted
+			if (oxy.getChildCount() != 1) {
+				return null;
+			}
+			oxy = oxy.getChild(0);
+		}
+		if (!oxy.getName().equals(GROUP_EL) || !oxy.getValue().equals("oxy")) {
+			return null;
+		}
+		List<Element> remainingChildren = new ArrayList<>(children);
+		remainingChildren.remove(multiplier);
+		remainingChildren.remove(children.get(1));
+		return remainingChildren;
 	}
 
 	private void moveDetachableHetAtomRepl(Element bracket) throws ComponentGenerationException {
