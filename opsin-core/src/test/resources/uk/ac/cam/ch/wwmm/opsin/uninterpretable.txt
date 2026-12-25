@@ -151,3 +151,5 @@ spiro[5.1.5.1]hexasiloxane
 bisbis([1]benzothieno)[3,2-b:2',3'-d]thiophene
 3,4-dihydroquinoline-1-(2H)carboxylic acid
 3alpha,5-cyclo-5beta-androstane
+des-8-glycine-bradykinin
+[12-D-proline]bradykinin

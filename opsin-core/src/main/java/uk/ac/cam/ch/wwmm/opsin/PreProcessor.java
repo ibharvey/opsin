@@ -65,6 +65,7 @@ class PreProcessor {
 		chemicalName = performMultiCharacterReplacements(chemicalName);
 		chemicalName = StringTools.convertNonAsciiAndNormaliseRepresentation(chemicalName);
 		chemicalName = moveIsotopeOfAcidHydrogenIntoSuffix(chemicalName);
+		chemicalName = PeptideNomenclature.expandPeptideNames(chemicalName);//e.g. bradykinin
 		return moveGlycosideAcidSuffixIntoBracket(chemicalName);
 	}
 
