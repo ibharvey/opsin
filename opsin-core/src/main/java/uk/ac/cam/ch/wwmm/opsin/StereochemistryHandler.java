@@ -627,6 +627,17 @@ class StereochemistryHandler {
 			}
 		}
 
+		if (locant == null && descriptorResolver != null) {
+			for (Fragment fragment : possibleFragments) {
+				for (Atom atom : fragment.getAtomList()) {
+					if (configurationDependentAtoms.remove(atom)) {
+						deferStereoCentreDescriptor(atom, rOrS, grpType);
+						return;
+					}
+				}
+			}
+		}
+
 		if (assignAxialStereochem(stereoChemistryEl)) {
 			return;
 		}
