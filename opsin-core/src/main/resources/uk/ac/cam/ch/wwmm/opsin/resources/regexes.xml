@@ -176,6 +176,8 @@ does not define a CFG.
 	<regex name="%acidWord%" value="Ċ"/>
 	<regex name="%aneWithHydrogenCount%" value="Ġ"/>
 	<regex name="%iupacHydrogenIsotopeWithoutCount%" value="Ŷ"/>
+	<regex name="%isotopesIncludingInGroup%" value="Ƽ"/>
+	<regex name="%isotopesIncludingInGroupAnyBracket%" value="(Ƽ|ƽ)"/>
 	<regex name="%notInBracketsAfterLocant%" value="ŷ"/>
 	<regex name="%firstRingAtom%" value="ž"/>
 	<regex name="%deltaConvention%" value="š"/>
@@ -202,6 +204,7 @@ does not define a CFG.
 	<regex name="%bracketedLocant%" value="(%optionalOpenBracket%%locantThatNeedsBrackets%%optionalCloseBracket%%hyphen%?)"/>
 	<regex name="%bracketedIupacIsotope%" value ="(%optionalOpenBracket%%iupacIsotope%(%comma%%iupacIsotope%)*%optionalCloseBracket%%hyphen%?)"/><!--These brackets are actually compulsory but we don't want them in the parse tree-->
 	<regex name="%bracketedIupacIsotopeCountOptional%" value ="(%optionalOpenBracket%(%iupacIsotope%|%notInBracketsAfterLocant%%iupacHydrogenIsotopeWithoutCount%)(%comma%(%iupacIsotope%|%iupacHydrogenIsotopeWithoutCount%))*%optionalCloseBracket%)"/><!--As above but allows (2H) and does not allow a trailing hyphen, as 1-(2H)- is probably an added hydrogen-->
+	<regex name="%dlStereochemistryAndIsotopes%" value="(%dlStereochemistryPrefix%(%bracketedIupacIsotope%|%isotopesIncludingInGroupAnyBracket%)?)"/><!--e.g. L-(1-14C)-->
 	<regex name="%infixReplacement%" value ="(%multiplier%?%replacementInfix%(%o%?%multiplier%?%replacementInfix%)*%o%?)"/>
 	<regex name="%infixedInlineSuffix%" value="(%o%?%infixReplacement%%infixableInlineSuffix%|%structuralOpenBracket%%infixReplacement%%infixableInlineSuffix%%structuralCloseBracket%)"/>
 	<regex name="%infixedPrefixedInlineSuffix%" value ="(%suffixPrefix%%infixReplacement%%inlineSuffixAllowingPrefixes%|%optionalOpenBracket%%suffixPrefix%%infixReplacement%%inlineSuffixAllowingPrefixes%%optionalCloseBracket%)" />
@@ -283,19 +286,19 @@ does not define a CFG.
 	<regex name="%alkYlene%" value = "((%alkaneStemSystematic%%unsaturationBlock%?|%alkaneStemTrivial%%unsaturationBlock%)%optLocantGroupNoOMP%%ylene%)"/>
 	<regex name="%chainSubstituent%" value = "(%chainGroup%%inlineEndings%|%alkaneStemModifier%?(%alkaneStem%(%optLocantGroupNoOMP%|%a%%hyphen%?%locant%|%hyphen%?%ezBeforeYlidene%)%unlocantedInlineSuffixGroup%%repeatableInlineSuffixGroup%*|%amyl%)|%nitrogenChainSubstituent%|%alkYlene%)"/>
 
-	<regex name="%aminoMonoAcid%" value="(%dlStereochemistryPrefix%?((%aminoAcidEndsInIne%|%aminoAcidEndsInCompulsoryIne%)%ine%|%aminoAcidEndsInAn%%ane%))"/>
-	<regex name="%aminoAcidSubstituentStem%" value="(%dlStereochemistryPrefix%?(%aminoAcidEndsInIne%%ine%?|%aminoAcidEndsInCompulsoryIne%%ine%|%aminoAcidEndsInAn%%ane%?|%aminoAcidEndsInIc%))"/>
-	<regex name="%aminoAcidGroup%" value="(%aminoMonoAcid%%implicitIc%%inlineChargeSuffix%?|(%aminoMonoAcid%|%dlStereochemistryPrefix%?%aminoAcidEndsInIc%)%hyphen%?(%infixedSuffix%|%rootSuffix%))"/>
+	<regex name="%aminoMonoAcid%" value="(%dlStereochemistryAndIsotopes%?((%aminoAcidEndsInIne%|%aminoAcidEndsInCompulsoryIne%)%ine%|%aminoAcidEndsInAn%%ane%))"/>
+	<regex name="%aminoAcidSubstituentStem%" value="(%dlStereochemistryAndIsotopes%?(%aminoAcidEndsInIne%%ine%?|%aminoAcidEndsInCompulsoryIne%%ine%|%aminoAcidEndsInAn%%ane%?|%aminoAcidEndsInIc%))"/>
+	<regex name="%aminoAcidGroup%" value="(%aminoMonoAcid%%implicitIc%%inlineChargeSuffix%?|(%aminoMonoAcid%|%dlStereochemistryAndIsotopes%?%aminoAcidEndsInIc%)%hyphen%?(%infixedSuffix%|%rootSuffix%))"/>
 
-	<regex name="%aminoAcidLocantedYl%" value ="((%aminoMonoAcid%%implicitIc%|%dlStereochemistryPrefix%?%aminoAcidEndsInIc%%hyphen%?%rootSuffix%)%hyphen%?%locant%%locantedAminoAcidOrCarbohydrateYl%)"/>
-	<regex name="%aminoAcidRadicalOnN%" value ="((%aminoMonoAcid%|%dlStereochemistryPrefix%?%aminoAcidEndsInIc%)%implicitIc%%oMeaningYl%)"/>
+	<regex name="%aminoAcidLocantedYl%" value ="((%aminoMonoAcid%%implicitIc%|%dlStereochemistryAndIsotopes%?%aminoAcidEndsInIc%%hyphen%?%rootSuffix%)%hyphen%?%locant%%locantedAminoAcidOrCarbohydrateYl%)"/>
+	<regex name="%aminoAcidRadicalOnN%" value ="((%aminoMonoAcid%|%dlStereochemistryAndIsotopes%?%aminoAcidEndsInIc%)%implicitIc%%oMeaningYl%)"/>
 	<regex name="%aminoAcidSubstituent%" value="(%aminoAcidLocantedYl%|%aminoAcidRadicalOnN%|%aminoAcidSubstituentStem%(%infixedInlineSuffix%|%inlineSuffix%))"/>
 
 	<regex name="%osUloseSuffix%" value="(%optLocantGroupNoOMP%%multiplier%?%carbohydrateOsUlSuffix%%ose%)"/>
 	<regex name="%systematicCarbohydrateStem%" value="(%carbohydrateChain%(%a%?%unsaturation%+|%ane%)?)"/>
 	<regex name="%systematicAldoseCarbohydrateStem%" value="((%dlStereochemistryPrefix%?%carbohydrateConfigurationalPrefix%%hyphen%?)+%systematicCarbohydrateStem%)"/>
 	<regex name="%casSystematicKetose%" value ="((%dlStereochemistryPrefix%?%carbohydrateConfigurationalPrefix%%hyphen%?)+%locant%%carbohydrateChain%%hyphen%?%carbohydrateUlSuffix%)"/>
-	<regex name="%acyclicCarbohydrateStem%" value ="(%dlStereochemistryPrefix%?%trivialCarbohydrateStem%|%systematicAldoseCarbohydrateStem%(%o%?%optLocantGroupNoOMP%%multiplier%?%carbohydrateUlSuffix%)?|%casSystematicKetose%)"/>
+	<regex name="%acyclicCarbohydrateStem%" value ="(%dlStereochemistryAndIsotopes%?%trivialCarbohydrateStem%|%systematicAldoseCarbohydrateStem%(%o%?%optLocantGroupNoOMP%%multiplier%?%carbohydrateUlSuffix%)?|%casSystematicKetose%)"/>
 	<regex name="%acyclicCarbohydrateAcid%" value="(%acyclicCarbohydrateStem%%o%?%hyphen%?%acyclicCarbohydrateAcidSuffix%)"/>
 	<regex name="%acyclicCarbohydrateNonAcid%" value="(%acyclicCarbohydrateStem%%o%?%hyphen%?(%diald%?%ose%%osUloseSuffix%?|%itol%))"/>
 	<regex name="%acyclicCarbohydrate%" value="(%acyclicCarbohydrateAcid%|%acyclicCarbohydrateNonAcid%)"/>
@@ -306,14 +309,14 @@ does not define a CFG.
 	<regex name="%chalcogenAcidGroup%" value="(%chalcogenAcid%%hyphen%?(%infixedSuffixForAcidStem%|%o%?%rootSuffixForAcidStem%))"/>
 	<regex name="%nonCarbonAcidSubstituent%" value="(%monoNuclearNonCarbonAcid%(%infixedInlineSuffix%|%inlineSuffix%)|%chalcogenAcid%(%infixedInlineSuffix%|%inlineSuffix%|%o%%infixableInlineSuffix%))"/>
 
-	<regex name="%acidGroup%" value = "(%acidStem%%hyphen%?(%infixedSuffixForAcidStem%|%o%?%rootSuffixForAcidStem%)|%aminoAcidGroup%|%nonCarbonAcidGroup%)"/>
+	<regex name="%acidGroup%" value = "(%acidStem%%hyphen%?(%bracketedIupacIsotope%|%bracketedIupacIsotopeCountOptional%)?(%infixedSuffixForAcidStem%|%o%?%rootSuffixForAcidStem%)|%aminoAcidGroup%|%nonCarbonAcidGroup%)"/>
 	<regex name="%acidSubstituent%" value = "(%acidStem%(%infixedInlineSuffix%|%inlineSuffix%|%o%%infixableInlineSuffix%)|%aminoAcidSubstituent%|%nonCarbonAcidSubstituent%)"/>
 	<!--e.g. this rule is specifically for lactam/lactones etc. with the 'o' before the locant. No attempt is made to indicate that they are cyclic as they are highly unlikely to be used in more complex ring nomenclature -->
 	<regex name="%cycleFormingSuffixAlkane%" value="(%alkaneStem%%a%?%unsaturationBlock%%o%%optLocantGroupNoOMP%%cycleFormingSuffix%)"/>
 	<regex name="%alkaneNoUnsaturatorAldehyde%" value="(%alkaneStemModifier%?%alkaneStem%%aldehyde%)"/>
 
 	<regex name="%simpleSubstituents%" value = "(%simpleSubstituent%|%suffixableSubstituent%%inlineSuffixGroup%%repeatableInlineSuffixGroup%*|%acyclicCarbohydrateSubstituent%)"/>
-	<regex name="%simpleGroups%" value = "(%simpleGroup%|%dlStereochemistryPrefix%?%canBeDlPrefixedSimpleGroup%|%acyclicCarbohydrate%|%cycleFormingSuffixAlkane%|%alkaneNoUnsaturatorAldehyde%)"/>
+	<regex name="%simpleGroups%" value = "(%simpleGroup%|%dlStereochemistryAndIsotopes%?%canBeDlPrefixedSimpleGroup%|%acyclicCarbohydrate%|%cycleFormingSuffixAlkane%|%alkaneNoUnsaturatorAldehyde%)"/>
 
 
 	<!--cyclic-->
@@ -336,12 +339,12 @@ does not define a CFG.
 	<regex name="%vonBaeyerSystemSubstituent%" value = "(%vonBaeyerMultiplier%%vonBaeyer%%locant%?%alkaneStem%)"/>
 	<regex name="%spiroSystemSubstituent%" value = "(%simpleMultiplierGroup%?%spiroDescriptor%%locant%?%alkaneStem%)"/>
 
-	<regex name="%conjunctiveSideChainRoot%" value ="((%boughtonIsotope%?%hyphen%)?(%locant%|%alphaBetaStereochemLocant%)?%multiplier%?(%alkaneStem%%hyphen%?(%ane%%suffixGroup%|%ane%?%ylamine%)|%optionalOpenBracket%%alkaneStem%%hyphen%?%ane%?%ylamine%%optionalCloseBracket%|%acidStem%%hyphen%?(%infixedSuffixForAcidStem%|%o%?%rootSuffixForAcidStem%)))"/>
+	<regex name="%conjunctiveSideChainRoot%" value ="((%boughtonIsotope%?%hyphen%)?(%locant%|%alphaBetaStereochemLocant%)?%multiplier%?(%alkaneStem%%hyphen%?(%ane%%boughtonIsotope%?%suffixGroup%|%ane%?%ylamine%)|%optionalOpenBracket%%alkaneStem%%hyphen%?%ane%?%ylamine%%optionalCloseBracket%|%acidStem%%hyphen%?(%infixedSuffixForAcidStem%|%o%?%rootSuffixForAcidStem%)))"/>
 	<regex name="%conjunctiveSideChainInline%" value ="(%multiplier%?(%acidStem%(%infixedInlineSuffix%|%inlineSuffix%|%o%%infixableInlineSuffix%)))"/><!--No hyphen/locant to avoid ambiguity with a mixture e.g. benzene-acetylbenzene-->
 
 	<regex name="%systematicCyclicStemStereoPrefixes%" value="((%dlStereochemistryPrefix%?%carbohydrateConfigurationalPrefix%%hyphen%?)+(%locant%%dlStereochemistryPrefix%?%carbohydrateConfigurationalPrefix%%hyphen%?)?)"/>
 	<regex name="%casSystematicCyclicKetose%" value ="(%systematicCyclicStemStereoPrefixes%%locant%%carbohydrateChain%%hyphen%?%carbohydrateUlSuffix%)"/>
-	<regex name="%carbohydrateCyclicStem%" value="(%dlStereochemistryPrefix%?%trivialCarbohydrateStem%%diald%?|%systematicCyclicStemStereoPrefixes%%systematicCarbohydrateStem%(%o%?%optLocantGroupNoOMP%%multiplier%?%carbohydrateUlSuffix%|%diald%)?|%casSystematicCyclicKetose%)"/>
+	<regex name="%carbohydrateCyclicStem%" value="(%dlStereochemistryAndIsotopes%?%trivialCarbohydrateStem%%diald%?|%systematicCyclicStemStereoPrefixes%%systematicCarbohydrateStem%(%o%?%optLocantGroupNoOMP%%multiplier%?%carbohydrateUlSuffix%|%diald%)?|%casSystematicCyclicKetose%)"/>
 	<regex name="%carbohydrateRingSizedStem%" value="(%carbohydrateCyclicStem%%o%?%optLocantGroupNoOMP%%carbohydrateRingSize%)"/>
 	<regex name="%carbohydrateLactoneSuffixGroup%" value="(%o%?%hyphen%?(%locant%|%colonOrSemiColonDelimitedLocant%%diOrTri%)%cycleFormingSuffix%)"/>
 	<regex name="%acyclicCarbohydrateWithLactoneSuffix%" value="(%acyclicCarbohydrateStem%%lactoneAcidInfixForAcyclic%%carbohydrateLactoneSuffixGroup%)"/>
@@ -408,7 +411,7 @@ does not define a CFG.
 	<regex name="%multipliedCycleFormingSuffixRing%" value = "(%colonOrSemiColonDelimitedLocant%%trivialRing%%e%?%multipliedCycleFormingSuffix%)"/>
 	<regex name="%allRingGroups%" value = "(((%ringGroup%|%fusedRingSystemWithBracketedComponents%|%ringAssembly%|%bracketedRingAssembly%|%polycyclicSpiroGroup%)(%rootEnding%|%conjunctiveSideChainRoot%|%hyphen%?%colonOrSemiColonDelimitedLocant%%multipliedCycleFormingSuffix%)|%multipliedCycleFormingSuffixRing%|%bracketedFusedRingSystem%%unlocantedSuffixGroup%|%phaneSystem%%rootEnding%|%preSuffixedRing%)%boughtonIsotope%?)"/>
 	<regex name="%allOtherSuffixableGroups%" value = "(((%groupStemAllowingAllSuffixes%%e%?|%chainGroup%)%rootEnding%|%acidGroup%|%groupStemAllowingInlineSuffixes%%e%?%inlineChargeGroup%?)%boughtonIsotope%?)"/>
-	<regex name="%mainGroupBody%" value="(%ringNonDetachableFeatures%%allRingGroups%|%acyclicNonDetachableFeatures%(%allOtherSuffixableGroups%|%simpleGroups%%boughtonIsotope%?|%elementaryAtom%%chargeOrOxidationNumberSpecifier%?))"/>
+	<regex name="%mainGroupBody%" value="(%isotopesIncludingInGroup%?%ringNonDetachableFeatures%%allRingGroups%|(%isotopesIncludingInGroup%?%acyclicNonDetachableFeatures%|%bracketedIupacIsotopeCountOptional%%hyphen%?)(%allOtherSuffixableGroups%|%simpleGroups%%boughtonIsotope%?|%elementaryAtom%%chargeOrOxidationNumberSpecifier%?))"/>
 	<regex name="%mainGroupHead%" value="(%openBracket%?(%locant%?%multiplier%|%fractionalMultiplier%%hyphen%?)?%openBracket%?(%stereochemistry%+%openBracket%)?%stereochemistry%*(%locantGroupNoStartingHyphen%%mono%?)?)" />
 	<regex name="%mainGroupTail%" value="(%closeBracket%*%endOfMainGroup%)" />
 	<regex name="%mainGroup%" value="(%mainGroupHead%%mainGroupBody%%mainGroupTail%)"/>

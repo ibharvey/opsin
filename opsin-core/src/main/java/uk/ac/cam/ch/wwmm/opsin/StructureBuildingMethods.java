@@ -14,6 +14,7 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -31,6 +32,8 @@ import static uk.ac.cam.ch.wwmm.opsin.OpsinTools.*;
  */
 class StructureBuildingMethods {
 	private static final Logger LOG = LogManager.getLogger(StructureBuildingMethods.class);
+	private static final Pattern MATCH_AMINO_ACID_CHAIN_LOCANT = Pattern.compile("[123]");
+	private static final Pattern MATCH_GROUP_AS_ISOTOPE_LOCANT = Pattern.compile("methyl|carbonyl|carboxyl?|carbamimidoyl");
 
 	private StructureBuildingMethods() {}
 
@@ -667,6 +670,13 @@ class StructureBuildingMethods {
 					}
 				}
 				String isotope = hydrogen.getAttributeValue(ISOTOPE_ATR);
+				String maybeIsotope = hydrogen.getAttributeValue(MAYBEISOTOPE_ATR);
+				if (maybeIsotope != null) {
+					if (isUnableToHaveIndicatedHydrogen(a, subOrRoot)) {//e.g. [3H]caffeine, [2H]coumarin
+						throw new StructureBuildingException(maybeIsotope + " cannot be indicated hydrogen, and as an isotopic label the number of hydrogen isotopes must be stated");
+					}
+					a.setProperty(Atom.INDICATED_HYDROGEN_OR_ISOTOPE, maybeIsotope);
+				}
 				if (isotope != null) {//e.g. (2H)hydro
 					addHydrogenIsotope(state, a, Integer.parseInt(isotope));
 				}
@@ -1277,14 +1287,24 @@ class StructureBuildingMethods {
 			ChemEl chemEl = isotopeSpec.getChemEl();
 			int isotope = isotopeSpec.getIsotope();
 			if(locants != null) {
+				checkAminoAcidLocantsAreUnambiguous(frag, locants);
 				if (chemEl == ChemEl.H) {
+					boolean isBoughton = BOUGHTONSYSTEM_TYPE_VAL.equals(isotopeSpecification.getAttributeValue(TYPE_ATR));
+					boolean appliesToSuffix = isBoughton && isSecondIsotopeSpecificationAfterSuffix(isotopeSpecification);
 					for (int j = 0; j < locants.length; j++) {
-						addHydrogenIsotope(state, frag.getAtomByLocantOrThrow(locants[j]), isotope);
+						Atom atom = getAtomByIsotopeLocantOrThrow(frag, locants[j], chemEl);
+						if (locants[j].equals("methyl") && !isotopeSpec.isCountGiven()) {
+							throw new StructureBuildingException("The number of " + isotopeSpecification.getValue() + " must be stated as more than one hydrogen could be replaced");
+						}
+						if (appliesToSuffix || (isBoughton && calculateSubstitutableHydrogenAtoms(atom) == 0)) {
+							atom = getSuffixAtomWithHydrogen(atom, appliesToSuffix);
+						}
+						addHydrogenIsotope(state, atom, isotope);
 					}
 				}
 				else {
 					for (int j = 0; j < locants.length; j++) {
-						Atom atom = frag.getAtomByLocantOrThrow(locants[j]);
+						Atom atom = getAtomByIsotopeLocantOrThrow(frag, locants[j], chemEl);
 						if (chemEl != atom.getElement()) {
 							throw new StructureBuildingException("The atom at locant: " + locants[j]  + " was not a " + chemEl.toString() );
 						}
@@ -1331,6 +1351,180 @@ class StructureBuildingMethods {
 				}
 			}
 			isotopeSpecification.detach();
+		}
+	}
+
+	/**
+	 * True if the parent already has a substituent that prevents the atom from having a hydrogen
+	 * An oxygen may instead be from a suffix e.g. 1,3-dihydro-[2H]-indol-2-one, which is an accepted use of indicated hydrogen
+	 * @param atom
+	 * @param subOrRoot
+	 * @return
+	 */
+	private static boolean isUnableToHaveIndicatedHydrogen(Atom atom, Element subOrRoot) {
+		if (calculateSubstitutableHydrogenAtoms(atom) > 0) {
+			return false;
+		}
+		if (atom.getElement() == ChemEl.N) {
+			return true;
+		}
+		for (Atom neighbour : atom.getAtomNeighbours()) {
+			if (neighbour.getElement() == ChemEl.O && !neighbour.getAtomIsInACycle()) {
+				return subOrRoot.getFirstChildElement(SUFFIX_EL) == null;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The nuclides in 1,2-ethane-1,1,2,2-d4-diol-1,2-d2 are cited after the part of the name that they modify, hence the 1,2-d2
+	 * are the hydrogens of the hydroxy groups at positions 1 and 2
+	 * @param isotopeSpecification
+	 * @return
+	 */
+	private static boolean isSecondIsotopeSpecificationAfterSuffix(Element isotopeSpecification) {
+		Element suffix = OpsinTools.getPreviousSibling(isotopeSpecification);
+		if (suffix == null || !suffix.getName().equals(SUFFIX_EL)) {
+			return false;
+		}
+		for (Element el = suffix; el != null && !el.getName().equals(GROUP_EL); el = OpsinTools.getPreviousSibling(el)) {
+			if (el.getName().equals(ISOTOPESPECIFICATION_EL) && BOUGHTONSYSTEM_TYPE_VAL.equals(el.getAttributeValue(TYPE_ATR))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Finds the heteroatom of the suffix at the given atom that has a hydrogen e.g. the OH of alanine for alanine-1-d
+	 * @param atom
+	 * @param mustBeSuffix
+	 * @return
+	 * @throws StructureBuildingException
+	 */
+	private static Atom getSuffixAtomWithHydrogen(Atom atom, boolean mustBeSuffix) throws StructureBuildingException {
+		Atom suffixAtom = null;
+		for (Atom neighbour : atom.getAtomNeighbours()) {
+			if (!neighbour.getAtomIsInACycle() && neighbour.getFrag() == atom.getFrag() && isHeteroatomWithHydrogen(neighbour)) {
+				if (suffixAtom != null) {
+					throw new StructureBuildingException("Unclear which atom at locant " + atom.getFirstLocant() + " has the hydrogen isotope");
+				}
+				suffixAtom = neighbour;
+			}
+		}
+		if (suffixAtom == null) {
+			throw new StructureBuildingException("No hydrogen to replace with a hydrogen isotope at locant " + atom.getFirstLocant());
+		}
+		return suffixAtom;
+	}
+
+	private static boolean isHeteroatomWithHydrogen(Atom atom) {
+		return atom.getElement() != ChemEl.C && atom.getElement() != ChemEl.H && calculateSubstitutableHydrogenAtoms(atom) > 0;
+	}
+
+	/**
+	 * The position of an isotope may be given by the name of the group that contains it e.g. methyl-14C, as well as by a normal locant
+	 * @param frag
+	 * @param locant
+	 * @param chemEl
+	 * @return
+	 * @throws StructureBuildingException
+	 */
+	private static Atom getAtomByIsotopeLocantOrThrow(Fragment frag, String locant, ChemEl chemEl) throws StructureBuildingException {
+		if (!MATCH_GROUP_AS_ISOTOPE_LOCANT.matcher(locant).matches()) {
+			return frag.getAtomByLocantOrThrow(locant);
+		}
+		Atom carbonOfGroup = null;
+		for (Atom atom : frag) {
+			if (isCarbonOfGroup(atom, locant)) {
+				if (carbonOfGroup != null) {
+					throw new StructureBuildingException("Unclear which " + locant + " group of " + frag.getTokenEl().getValue() + " is isotopically modified");
+				}
+				carbonOfGroup = atom;
+			}
+		}
+		if (carbonOfGroup == null) {
+			throw new StructureBuildingException(frag.getTokenEl().getValue() + " does not contain a " + locant + " group to isotopically modify");
+		}
+		if (chemEl == ChemEl.O && locant.equals("carbonyl")) {
+			for (Bond bond : carbonOfGroup.getBonds()) {
+				if (bond.getOrder() == 2) {
+					return bond.getOtherAtom(carbonOfGroup);
+				}
+			}
+		}
+		return carbonOfGroup;
+	}
+
+	/**
+	 * The locants of the ring of e.g. phenylalanine are also those of the amino acid chain. 1-13C is usually the acid, but 2,6-3H2 the ring
+	 * Only accept such locants if at least one of them can only refer to the ring
+	 * @param frag
+	 * @param locants
+	 * @throws StructureBuildingException
+	 */
+	private static void checkAminoAcidLocantsAreUnambiguous(Fragment frag, String[] locants) throws StructureBuildingException {
+		Atom alphaAtom = frag.getAtomByLocant("alpha");
+		if (!AMINOACID_TYPE_VAL.equals(frag.getType()) || alphaAtom == null || alphaAtom.getAtomIsInACycle()) {
+			return;
+		}
+		boolean ambiguous = false;
+		for (String locant : locants) {
+			Atom atom = frag.getAtomByLocant(locant);
+			if (atom == null || !atom.getAtomIsInACycle() || !MATCH_AMINO_ACID_CHAIN_LOCANT.matcher(locant).matches()) {
+				return;
+			}
+			ambiguous = true;
+		}
+		if (ambiguous) {
+			throw new StructureBuildingException("Unclear whether " + StringTools.arrayToString(locants, ",") + " refers to the ring or chain of " + frag.getTokenEl().getValue());
+		}
+	}
+
+	private static boolean isCarbonOfGroup(Atom atom, String groupName) {
+		if (atom.getElement() != ChemEl.C || atom.getAtomIsInACycle() || atom.getCharge() != 0) {
+			return false;
+		}
+		int neighbours = 0;
+		int hydrogenIsotopes = 0;
+		int doubleBondedO = 0;
+		int singleBondedO = 0;
+		int doubleBondedN = 0;
+		int singleBondedN = 0;
+		for (Bond bond : atom.getBonds()) {
+			ChemEl neighbour = bond.getOtherAtom(atom).getElement();
+			if (neighbour == ChemEl.O) {
+				if (bond.getOrder() == 2) {
+					doubleBondedO++;
+				}
+				else {
+					singleBondedO++;
+				}
+			}
+			else if (neighbour == ChemEl.N) {
+				if (bond.getOrder() == 2) {
+					doubleBondedN++;
+				}
+				else {
+					singleBondedN++;
+				}
+			}
+			if (neighbour == ChemEl.H) {
+				hydrogenIsotopes++;
+			}
+			else {
+				neighbours++;
+			}
+		}
+		switch (groupName) {
+		case "methyl":
+			return neighbours == 1 && hydrogenIsotopes + calculateSubstitutableHydrogenAtoms(atom) == 3;
+		case "carbonyl":
+			return doubleBondedO == 1;
+		case "carbamimidoyl":
+			return doubleBondedN == 1 && singleBondedN >= 1;
+		default://carboxy, carboxyl
+			return doubleBondedO == 1 && singleBondedO == 1;
 		}
 	}
 

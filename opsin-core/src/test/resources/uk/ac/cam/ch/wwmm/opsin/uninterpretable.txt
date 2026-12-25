@@ -124,3 +124,13 @@ benzo[4,5]thieno[3',2'-b]pyridine
 4a^1H-phenalene
 butane-1,2,3,4-tetracarboxylic dianhydride
 benzene-1,3-dicarboxylic imide
+[2H]benzene
+(2H)naphthalene
+[2H]methane
+(513C)benzene
+[2H]coumarin
+[3H]adenosine
+[3H]thymidine
+[3H]caffeine
+[methyl-3H]thymidine
+L-[1-13C]phenylalanine

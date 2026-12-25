@@ -49,6 +49,12 @@
 	<regex name="%isotopesLessThanTen%" regex="([2-9]He|[2-9]Li|[5-9]Be|[6-9]B|[89]C)"/>
 	<regexToken regex="(%locantTypes%(,%locantTypes%)*-)?(%isotopesLessThanTen%|[1-9][0-9]{1,2}(%elementSymbol%|Bi))([1-9][0-9]?)?|(%locantTypes%(,%locantTypes%)*-)[1-3]H([1-9][0-9]?)?|[1-3]H[1-9][0-9]?" symbol="Ā" type="iupacSystem" tagname="isotopeSpecification" determinise="yes" />
 	<regexToken regex="[1-3]H" symbol="Ŷ" type="iupacSystem" tagname="isotopeSpecification" determinise="yes" /><!--hydrogen nuclide without a count, only used where a single position is available as it looks like indicated hydrogen-->
+	<regex name="%isotopeAndCount%" regex="((%isotopesLessThanTen%|[1-9][0-9]{1,2}(%elementSymbol%|Bi)|[1-3]H)([1-9][0-9]?)?)"/>
+	<regex name="%isotopeAtLocants%" regex="((%locantTypes%(,%locantTypes%)*-)?%isotopeAndCount%)"/>
+	<regex name="%isotopeInGroup%" regex="((methyl|carbonyl|carboxyl?|carbamimidoyl)-(%isotopeAndCount%|\(%isotopeAndCount%(,%isotopeAndCount%)*\)))"/>
+	<regex name="%isotopesIncludingInGroup%" regex="((%isotopeAtLocants%,)*%isotopeInGroup%(,(%isotopeAtLocants%|%isotopeInGroup%))*)"/>
+	<regexToken regex="\[%isotopesIncludingInGroup%\]-?" symbol="Ƽ" type="iupacSystemBracketed" tagname="isotopeSpecification" determinise="yes" /><!--nuclides located using the name of a group of the parent e.g. [methyl-14C]-->
+	<regexToken regex="[\(\{]%isotopesIncludingInGroup%[\)\}]-?" symbol="ƽ" type="iupacSystemBracketed" tagname="isotopeSpecification" determinise="yes" /><!--As above, but only where (methyl-14C) cannot be a substituent-->
 	<regexToken regex="(?&lt;![0-9][a-g]?'{0,3}[\[\(\{])" symbol="ŷ" ignoreWhenWritingXML="yes" tagname="NA"/><!--not in brackets directly after a locant c.f. added hydrogen e.g. 1(2H)-->
 
 	<regex name="%lambdaConvention%" regex="(%locantTypes%?[lL][aA][mM][bB][dD][aA](%superScriptedNumber%|[0-9]+))" />

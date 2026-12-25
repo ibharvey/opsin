@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
  */
 class PreProcessor {
 	private static final Pattern MATCH_BRACKETED_GLYCOSIDE_WITH_ACID_SUFFIX = Pattern.compile("(osid)([)\\]}])((?:ur)?on(?:ate?|ic acid|amide?|onitrile?))(?![a-z])", Pattern.CASE_INSENSITIVE);
+	private static final Pattern MATCH_ISOTOPICALLY_MODIFIED_ACID_HYDROGEN = Pattern.compile("(?<!di|tri|tetra|penta|hexa)((?:carboxyl|sulfon|sulfin|o)?ic) ([\\[(][23]H1?[\\])])acid");
 	private static final Map<String, String> DOTENCLOSED_TO_DESIRED = new HashMap<>();
 	private static final Map<String, String> XMLENTITY_TO_DESIRED = new HashMap<>();
 
@@ -63,7 +64,17 @@ class PreProcessor {
 		
 		chemicalName = performMultiCharacterReplacements(chemicalName);
 		chemicalName = StringTools.convertNonAsciiAndNormaliseRepresentation(chemicalName);
+		chemicalName = moveIsotopeOfAcidHydrogenIntoSuffix(chemicalName);
 		return moveGlycosideAcidSuffixIntoBracket(chemicalName);
+	}
+
+	/**
+	 * e.g. acetic (2H)acid --> acet(2H)ic acid i.e. so that the isotope is in front of the suffix like in cyclohexane(2H)carboxylic acid
+	 * @param chemicalName
+	 * @return
+	 */
+	private static String moveIsotopeOfAcidHydrogenIntoSuffix(String chemicalName) {
+		return MATCH_ISOTOPICALLY_MODIFIED_ACID_HYDROGEN.matcher(chemicalName).replaceAll("$2$1 acid");
 	}
 
 	/**

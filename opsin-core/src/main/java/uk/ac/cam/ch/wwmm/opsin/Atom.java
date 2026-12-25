@@ -66,6 +66,8 @@ class Atom {
 	static final PropertyKey<Boolean> ISANOMERIC = new PropertyKey<>("isAnomeric");
 	/**Set on atoms inserted into the ring system of a natural product other than on its perimeter. (relevant to the meaning of alpha/beta)*/
 	static final PropertyKey<Boolean> IS_INTERIOR_RING_ATOM = new PropertyKey<>("isInteriorRingAtom");
+	/** Set on atoms with bracketed indicated hydrogen, that would be a hydrogen isotope if the hydrogen isn't required, to the original text e.g. [2H]*/
+	static final PropertyKey<String> INDICATED_HYDROGEN_OR_ISOTOPE = new PropertyKey<>("indicatedHydrogenOrIsotope");
 	/** Transient integer used to indicate traversal of fragments*/
 	static final PropertyKey<Integer> VISITED = new PropertyKey<>("visited");
 	

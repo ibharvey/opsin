@@ -8,7 +8,7 @@ class IsotopeSpecificationParser {
 	
 	private static final Pattern matchBoughtonIsotope =Pattern.compile("(?:-([^,]+(?:,[^,]+)*))?-((\\d+)([A-Z][a-z]?)|d)(\\d+)?");
 	private static final Pattern matchIupacIsotope =Pattern.compile("(?:([^,]+(?:,[^,]+)*)-)?(\\d+)([A-Z][a-z]?)(\\d+)?");
-	private static final Pattern matchElementSymbolLocant =Pattern.compile("[A-Z][a-z]?'*\\d*'*");
+	private static final Pattern matchElementSymbolLocant =Pattern.compile("[A-Z][a-z]?'*\\d*'*|methyl");
 
 	static class IsotopeSpecification {
 		private final ChemEl chemEl;
@@ -112,6 +112,9 @@ class IsotopeSpecificationParser {
 		
 		int isotope = Integer.parseInt(m.group(2));
 		ChemEl chemEl = ChemEl.valueOf(m.group(3));
+		if (!isPlausibleMassNumber(chemEl, isotope)) {
+			throw new StructureBuildingException(isotope + chemEl.toString() + " is not a nuclide" + (locantMayBeMissingHyphen(chemEl, isotope) ? ". Is a hyphen missing after the locant?" : ""));
+		}
 
 		int multiplier = 1;
 		String multiplierStr = m.group(4);
@@ -137,7 +140,24 @@ class IsotopeSpecificationParser {
 	}
 
 	/**
+	 * Nuclides have at least as many nucleons as protons and, even for the most neutron rich nuclides, far fewer than 3 per proton
+	 * Rejects names where a locant has been run into the mass number e.g. (513C) rather than (5-13C)
+	 * @param chemEl
+	 * @param massNumber
+	 * @return
+	 */
+	private static boolean isPlausibleMassNumber(ChemEl chemEl, int massNumber) {
+		int atomicNumber = chemEl.ATOMIC_NUM;
+		return massNumber >= atomicNumber && massNumber <= 3 * atomicNumber + 6;
+	}
+
+	private static boolean locantMayBeMissingHyphen(ChemEl chemEl, int massNumber) {
+		return massNumber > 99 && isPlausibleMassNumber(chemEl, massNumber % 100);
+	}
+
+	/**
 	 * Hydrogens on the same heteroatom are indicated by one element symbol locant e.g. N-2H2 (P-82.2.5)
+	 * and likewise those of a methyl group e.g. methyl-2H3
 	 * The locant is repeated to give one locant per hydrogen
 	 * @param locants
 	 * @param chemEl

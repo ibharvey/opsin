@@ -303,6 +303,9 @@ class XmlDeclarations {
 	/**The mass number of the hydrogen that a hydro prefix adds e.g. 2 for (2H)hydro*/
 	static final String ISOTOPE_ATR = "isotope";
 
+	/**Present on indicated hydrogen that could instead be a hydrogen isotope e.g. [2H] */
+	static final String MAYBEISOTOPE_ATR = "maybeIsotope";
+
 	/** Used on words that describe an ester forming acid, to indicate the total number of acidic hydrogens the word should have after ester formation*/
 	static final String NUMBEROFACIDHYDROGENS_ATR = "numberOfAcidHydrogens";
 
@@ -443,6 +446,9 @@ class XmlDeclarations {
 
 	/**An isotopeSpecification using IUPAC nomenclature*/
 	static final String IUPACSYSTEM_TYPE_VAL ="iupacSystem";
+
+	/**A bracketed list of IUPAC system isotopes where at least one is located by the name of a group e.g. [methyl-14C]*/
+	static final String IUPACSYSTEMBRACKETED_TYPE_VAL ="iupacSystemBracketed";
 
 	/**This functional group is monovalent e.g. alcohol*/
 	static final String MONOVALENTGROUP_TYPE_VAL ="monoValentGroup";
