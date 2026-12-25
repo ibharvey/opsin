@@ -146,3 +146,4 @@ D-gluco-hexodialdo-1,4:5,3-difuranose
 D-glucar-3-amic acid
 D-ribonic acid lactone
 4-hydroxybutanoic acid delta-lactone
+(2H1)pentaborane(9)

@@ -865,8 +865,13 @@ class ComponentGenerator {
 				//chain of heteroatoms
 				String heteroatomSmiles=multipliedElem.getAttributeValue(VALUE_ATR);
 				Element elAfterStem = OpsinTools.getNextSibling(multipliedElem);
-				if (!heteroatomSmiles.equals("B") && elAfterStem != null && MATCH_HYDROGEN_COUNT.matcher(elAfterStem.getValue()).find()) {
-					throw new ComponentGenerationException("Hydrogen counts are only expected in the names of boranes");
+				if (elAfterStem != null && MATCH_HYDROGEN_COUNT.matcher(elAfterStem.getValue()).find()) {
+					if (!heteroatomSmiles.equals("B")) {
+						throw new ComponentGenerationException("Hydrogen counts are only expected in the names of boranes");
+					}
+					if (!hasHydrogenCountOfBoraneChain(elAfterStem, mvalue)) {
+						throw new ComponentGenerationException("Polyboranes are not currently supported");
+					}
 				}
 				if (heteroatomSmiles.equals("B") && OpsinTools.getPreviousSibling(m)==null){
 					Element possibleUnsaturator = OpsinTools.getNextSibling(multipliedElem);
