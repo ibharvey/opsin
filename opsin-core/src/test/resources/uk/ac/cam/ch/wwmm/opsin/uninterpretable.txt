@@ -107,3 +107,7 @@ des-D-5alpha-pregnane
 benzo[2,4]-5alpha-androstane
 benzo[16,17]-5alpha-pregnane
 pyrazolo[2,3]-5alpha-androstane
+bicyclo[3.3.1]trisiloxane
+bicyclo[3.3.0]tetrasiloxane
+spiro[4.5]pentasiloxane
+tricyclo[3.3.1.1^2,4]pentasilazane

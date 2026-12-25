@@ -90,6 +90,9 @@ class XmlDeclarations {
 	/** A delta used to indicate the position of a double bond in older nomenclature*/
 	static final String DELTA_EL ="delta";
 
+	/**The element at position 1 of a von Baeyer system of alternating heteroatoms e.g. 1N-*/
+	static final String FIRSTRINGATOM_EL ="firstRingAtom";
+
 	/**A fractional multiplier e.g. hemi*/
 	static final String FRACTIONALMULTIPLIER_EL ="fractionalMultiplier";
 
@@ -232,6 +235,9 @@ class XmlDeclarations {
 
 	/**Set on a natural product when ent- applies to it, hence alpha/beta have the opposite of their normal meaning*/
 	static final String ENANTIOMER_ATR="enantiomer";
+	/**The elements and count of a chain of alternating heteroatoms that will be placed on a ring system
+	 * Syntax: SMILES of element cited first,SMILES of element cited last,number of atoms of the element cited first */
+	static final String ALTERNATINGHETEROATOMS_ATR = "alternatingHeteroatoms";
 
 	/**For elements, the typical oxidation states (comma separated) then a colon and the maximum oxidation station*/
 	static final String COMMONOXIDATIONSTATESANDMAX_ATR = "commonOxidationStatesAndMax";

@@ -847,7 +847,14 @@ class ComponentGenerator {
 						StringBuilder smilesSB= new StringBuilder();
 						Element possiblyARingFormingEl = OpsinTools.getPreviousSibling(m);
 						boolean heteroatomChainWillFormARing = false;
-						if (possiblyARingFormingEl!=null && (possiblyARingFormingEl.getName().equals(CYCLO_EL) || possiblyARingFormingEl.getName().equals(VONBAEYER_EL) || possiblyARingFormingEl.getName().equals(SPIRO_EL))){
+						String alternatingHeteroatoms = null;
+						if (possiblyARingFormingEl!=null && (possiblyARingFormingEl.getName().equals(VONBAEYER_EL) || possiblyARingFormingEl.getName().equals(SPIRO_EL))){
+							heteroatomChainWillFormARing=true;
+							//the number of atoms and their order depend on the ring system
+							alternatingHeteroatoms = multipliedElem.getAttributeValue(VALUE_ATR) + "," + possiblyAnotherHeteroAtom.getAttributeValue(VALUE_ATR) + "," + mvalue;
+							alternatingHeteroatoms = matchHdigit.matcher(alternatingHeteroatoms).replaceAll("H?");
+						}
+						else if (possiblyARingFormingEl!=null && possiblyARingFormingEl.getName().equals(CYCLO_EL)){
 							heteroatomChainWillFormARing=true;
 							//will be cyclised later.
 							for (int j = 0; j < mvalue; j++) {
@@ -871,6 +878,9 @@ class ComponentGenerator {
 						addedGroup.addAttribute(new Attribute(LABELS_ATR, NUMERIC_LABELS_VAL));
 						addedGroup.addAttribute(new Attribute(TYPE_ATR, CHAIN_TYPE_VAL));
 						addedGroup.addAttribute(new Attribute(SUBTYPE_ATR, HETEROSTEM_SUBTYPE_VAL));
+						if (alternatingHeteroatoms != null) {
+							addedGroup.addAttribute(new Attribute(ALTERNATINGHETEROATOMS_ATR, alternatingHeteroatoms));
+						}
 						if (!heteroatomChainWillFormARing){
 							addedGroup.addAttribute(new Attribute(USABLEASJOINER_ATR, "yes"));
 						}
@@ -2337,7 +2347,9 @@ class ComponentGenerator {
 			}
 		}
 		numberOfCarbonInDescriptors += numberOfSpiros;
-		int expectedNumberOfCarbons = chainGroup.getAttributeValue(VALUE_ATR).length();
+		List<String> chainAtoms = HeteroatomRingBuilder.splitChainIntoAtoms(chainGroup.getAttributeValue(VALUE_ATR));
+		boolean alternatingHeteroatoms = chainGroup.getAttribute(ALTERNATINGHETEROATOMS_ATR) != null;
+		int expectedNumberOfCarbons = alternatingHeteroatoms ? numberOfCarbonInDescriptors : chainAtoms.size();
 		if (numberOfCarbonInDescriptors != expectedNumberOfCarbons) {
 			if (numberOfCarbonInDescriptors > expectedNumberOfCarbons && spiroBridges.size() > 2 && !hasSuperscripts) {
 				//Can we infer where superscripts should have been?
@@ -2415,12 +2427,43 @@ class ComponentGenerator {
 				numOfOpenedBrackets++;
 			}
 		}
+		if (alternatingHeteroatoms) {
+			chainAtoms = getAlternatingHeteroatoms(chainGroup, smiles, null);
+		}
+		smiles = HeteroatomRingBuilder.substituteAtoms(smiles, chainAtoms);
 		chainGroup.getAttribute(VALUE_ATR).setValue(smiles);
 		chainGroup.getAttribute(TYPE_ATR).setValue(RING_TYPE_VAL);
 		if (chainGroup.getAttribute(USABLEASJOINER_ATR) != null) {
 			chainGroup.removeAttribute(chainGroup.getAttribute(USABLEASJOINER_ATR));
 		}
 		spiroEl.detach();
+	}
+
+	/**
+	 * Determines the atoms, in locant order, of a ring system of alternating heteroatoms e.g. bicyclo[3.3.1]tetrasiloxane
+	 * @param chainGroup
+	 * @param skeletonSmiles
+	 * @param atomAtPosition1 null if this is not specified
+	 * @return
+	 * @throws ComponentGenerationException
+	 */
+	private List<String> getAlternatingHeteroatoms(Element chainGroup, String skeletonSmiles, ChemEl atomAtPosition1) throws ComponentGenerationException {
+		Attribute alternatingHeteroatoms = chainGroup.getAttribute(ALTERNATINGHETEROATOMS_ATR);
+		String[] elementsAndCount = alternatingHeteroatoms.getValue().split(",");
+		chainGroup.removeAttribute(alternatingHeteroatoms);
+		String smilesAtPosition1 = null;
+		if (atomAtPosition1 != null) {
+			for (int i = 0; i < 2; i++) {
+				Matcher m = MATCH_ELEMENT_SYMBOL.matcher(elementsAndCount[i]);
+				if (m.find() && ChemEl.valueOf(m.group()) == atomAtPosition1) {
+					smilesAtPosition1 = elementsAndCount[i];
+				}
+			}
+			if (smilesAtPosition1 == null) {
+				throw new ComponentGenerationException(atomAtPosition1 + " is not an element of the ring system: " + chainGroup.getValue());
+			}
+		}
+		return HeteroatomRingBuilder.alternateAtoms(skeletonSmiles, elementsAndCount[0], elementsAndCount[1], Integer.parseInt(elementsAndCount[2]), smilesAtPosition1);
 	}
 
 	/**
@@ -2519,30 +2562,18 @@ class ComponentGenerator {
 		String vonBaeyerBracket = StringTools.removeDashIfPresent(vonBaeyerBracketEl.getValue());
 		Element multiplier = OpsinTools.getPreviousSibling(vonBaeyerBracketEl);
 		int numberOfRings=Integer.parseInt(multiplier.getAttributeValue(VALUE_ATR));
+		ChemEl atomAtPosition1 = null;
+		Element firstRingAtom = OpsinTools.getPreviousSibling(multiplier);
+		if (firstRingAtom != null && firstRingAtom.getName().equals(FIRSTRINGATOM_EL)) {
+			String text = firstRingAtom.getValue();
+			atomAtPosition1 = ChemEl.valueOf(text.substring(1, text.length() - 1));
+			firstRingAtom.detach();
+		}
 		multiplier.detach();
 
-		int alkylChainLength;
-		Deque<String> elementSymbolArray = new ArrayDeque<>();
-		String smiles =chainEl.getAttributeValue(VALUE_ATR);
-		char[] smilesArray =smiles.toCharArray();
-		for (int i = 0; i < smilesArray.length; i++) {//only able to interpret the SMILES that should be in an unmodified unbranched chain
-			char currentChar =smilesArray[i];
-			if (currentChar == '['){
-				if ( smilesArray[i +2]==']'){
-					elementSymbolArray.add("[" +String.valueOf(smilesArray[i+1]) +"]");
-					i=i+2;
-				}
-				else{
-					elementSymbolArray.add("[" + String.valueOf(smilesArray[i+1]) +String.valueOf(smilesArray[i+2]) +"]");
-					i=i+3;
-				}
-			}
-			else{
-				elementSymbolArray.add(String.valueOf(currentChar));
-			}
-		}
-		alkylChainLength=elementSymbolArray.size();
-
+		boolean alternatingHeteroatoms = chainEl.getAttribute(ALTERNATINGHETEROATOMS_ATR) != null;
+		List<String> chainAtoms = HeteroatomRingBuilder.splitChainIntoAtoms(chainEl.getAttributeValue(VALUE_ATR));
+		int alkylChainLength = chainAtoms.size();
 
 		int totalLengthOfBridges=0;
 		int bridgeLabelsUsed=3;//start labelling from 3 upwards
@@ -2597,7 +2628,7 @@ class ComponentGenerator {
 				bridge.put("Bridge Length", bridgeLength );
 				int coordinates1=Integer.parseInt(coordinatesStr1);
 				int coordinates2=Integer.parseInt(coordinatesStr2);
-				if (coordinates1 > alkylChainLength || coordinates2 > alkylChainLength){
+				if (!alternatingHeteroatoms && (coordinates1 > alkylChainLength || coordinates2 > alkylChainLength)){
 					throw new ComponentGenerationException("Indicated bridge position is not on chain: " +coordinates1 +"," +coordinates2);
 				}
 				if (coordinates2>coordinates1){//makes sure that bridges are built from highest coord to lowest
@@ -2634,6 +2665,10 @@ class ComponentGenerator {
 			totalLengthOfBridges += bridgeLength;
 			bridges.add(bridge);
 		}
+		if (alternatingHeteroatoms) {
+			//the multiplier only gives the number of atoms of one of the elements
+			alkylChainLength = totalLengthOfBridges + 2;
+		}
 		if (totalLengthOfBridges + 2 !=alkylChainLength ){
 			throw new ComponentGenerationException("Disagreement between lengths of bridges and alkyl chain length");
 		}
@@ -2647,7 +2682,7 @@ class ComponentGenerator {
 		//add standard bridges
 		for (HashMap<String, Integer> bridge : bridges) {
 			if (bridgeCounter==1){
-				smilesSB.append(elementSymbolArray.removeFirst());
+				smilesSB.append('C');
 				smilesSB.append("1");
 				if (bridgeLocations.get(atomCounter)!=null){
 					for (Integer bridgeAtomLabel : bridgeLocations.get(atomCounter)) {
@@ -2660,7 +2695,7 @@ class ComponentGenerator {
 
 			for (int i = 0; i < bridgeLength; i++) {
 				atomCounter++;
-				smilesSB.append(elementSymbolArray.removeFirst());
+				smilesSB.append('C');
 				if (bridgeLocations.get(atomCounter)!=null){
 					for (Integer bridgeAtomLabel : bridgeLocations.get(atomCounter)) {
 						smilesSB.append(ringClosure(bridgeAtomLabel));
@@ -2669,7 +2704,7 @@ class ComponentGenerator {
 			}
 			if (bridgeCounter==1){
 				atomCounter++;
-				smilesSB.append(elementSymbolArray.removeFirst());
+				smilesSB.append('C');
 				smilesSB.append("2");
 				if (bridgeLocations.get(atomCounter)!=null){
 					for (Integer bridgeAtomLabel : bridgeLocations.get(atomCounter)) {
@@ -2712,7 +2747,7 @@ class ComponentGenerator {
 				smilesSB.append(".");
 				for (int i = 0; i < bridgeLength; i++) {
 					atomCounter++;
-					smilesSB.append(elementSymbolArray.removeFirst());
+					smilesSB.append('C');
 					if (i==0){
 						smilesSB.append(ringClosure(bridge.get("AtomId_Larger_Label")));
 					}
@@ -2731,7 +2766,10 @@ class ComponentGenerator {
 		}
 		while(dependantSecondaryBridges.size() > 0);
 
-		chainEl.getAttribute(VALUE_ATR).setValue(smilesSB.toString());
+		if (alternatingHeteroatoms) {
+			chainAtoms = getAlternatingHeteroatoms(chainEl, smilesSB.toString(), atomAtPosition1);
+		}
+		chainEl.getAttribute(VALUE_ATR).setValue(HeteroatomRingBuilder.substituteAtoms(smilesSB.toString(), chainAtoms));
 		chainEl.getAttribute(TYPE_ATR).setValue(RING_TYPE_VAL);
 		if (chainEl.getAttribute(USABLEASJOINER_ATR) !=null){
 			chainEl.removeAttribute(chainEl.getAttribute(USABLEASJOINER_ATR));

@@ -177,6 +177,7 @@ does not define a CFG.
 	<regex name="%aneWithHydrogenCount%" value="Ġ"/>
 	<regex name="%iupacHydrogenIsotopeWithoutCount%" value="Ŷ"/>
 	<regex name="%notInBracketsAfterLocant%" value="ŷ"/>
+	<regex name="%firstRingAtom%" value="ž"/>
 
 <!-- composite regexes-->
 
@@ -310,12 +311,12 @@ does not define a CFG.
 
 	<!--cyclic-->
 	<regex name="%semiTrivialFusedRing%" value = "(%tetrOrHigher%%a%%FR2hydrocarbonComponent%)"/>
-	<regex name="%vonBaeyerSystem%" value = "(%vonBaeyerMultiplier%%vonBaeyer%%locant%?(%alkaneStem%%a%?%unsaturationBlock%|%heteroChain%))"/><!--support for alternating heteroChain missing-->
+	<regex name="%vonBaeyerSystem%" value = "(%vonBaeyerMultiplier%%vonBaeyer%%locant%?(%alkaneStem%%a%?%unsaturationBlock%|%heteroChain%)|%firstRingAtom%?%vonBaeyerMultiplier%%vonBaeyer%%alternatingHeteroChain%)"/>
 	<regex name="%cycloChain%" value = "(%cyclo%%straightChainGroups%)"/>
 	<regex name="%cycloChainSubstituent%" value = "(%cyclo%%alkaneStem%)"/>
 	<regex name="%phaneNodeCount%" value = "((%diOrTri%%a%?|%tetrOrHigher%%a%)%phane%%e%?%unsaturation%*)"/>
 	<regex name="%phaneSkeleton%" value = "(%phaneNodeCount%|%cyclo%%phaneNodeCount%|%vonBaeyerMultiplier%%vonBaeyer%%locant%?%phaneNodeCount%|%simpleMultiplierGroup%?%spiroDescriptor%%locant%?%phaneNodeCount%)"/>
-	<regex name="%spiroSystem%" value = "(%simpleMultiplierGroup%?%spiroDescriptor%%locant%?%alkaneStem%%a%?%unsaturationBlock%)"/><!--support for heteroChain/alternating heteroChain missing-->
+	<regex name="%spiroSystem%" value = "(%simpleMultiplierGroup%?%spiroDescriptor%%locant%?(%alkaneStem%%a%?%unsaturationBlock%|%multiplierNotGroup%%heteroStem%%unsaturationBlock%|%alternatingHeteroChain%))"/>
 	<regex name="%hantzschWidmanRing%" value = "((%locantGroupNoStartingHyphen%|%bracketedLocant%)?((%multiplierNotGroup%?(%hwHeteroatomOnly%|%heteroAtom%))*%multiplierNotGroup%?%hwAneCompatible%%hwAne%|((%multiplierNotGroup%?%hwHeteroAtom%){2,}|%multiplierNotGroup%?%hwIneCompatible%)%hwIne%|(%multiplierNotGroup%?(%hwHeteroatomOnly%|%heteroAtom%))*%multiplierNotGroup%?%hwHeteroAtom%%hantzschWidmanSuffix%))"/>
 	<regex name="%fusionComponent%" value = "(%fusionRing%|(%locantThatNeedsBrackets%|%bracketedLocant%)?%fusionRingAcceptsFrontLocants%|%benzo%|%cycloChainSubstituent%%a%?|%annulen%%o%|%semiTrivialFusedRing%%o%|%hantzschWidmanRing%%o%)"/>
 	<regex name="%cyclicUnsaturableHydrocarbonGroup%" value = "(%cyclicUnsaturableHydrocarbon%%a%?%unsaturationBlock%)" />

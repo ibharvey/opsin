@@ -56,6 +56,7 @@
 
 	<regex name="%superScriptedVonBaeyerDescriptor%" regex="([\.,][0-9]+(\^[0-9]+,[0-9]+(\^\^)?|\^?%openBracket%([sS][uU][pP][ ]?)?[0-9]+,[0-9]+%closeBracket%|\~[0-9]+,[0-9]+\~|\*[0-9]+,[0-9]+\*|\&lt;[0-9]+,[0-9]+\&gt;|[0-9]+,[0-9]+))"/>
 	<regexToken regex="[cC][yY][cC][lL][oO]-?%openBracket%[0-9]+[\.,][0-9]+[\.,][0-9]+%superScriptedVonBaeyerDescriptor%*%closeBracket%-?" symbol="B" tagname="vonBaeyer" determinise="yes"/>
+	<regexToken regex="1%elementSymbol%-" symbol="ž" tagname="firstRingAtom" determinise="yes"/><!--the element at position 1 of a von Baeyer system of alternating heteroatoms e.g. 1N- -->
 	<regex name="%phaneAttachmentLocant%" regex="[1-9][0-9]*[a-g]?'*"/>
 	<regex name="%phaneAmplification%" regex="[1-9][0-9]*(,[1-9][0-9]*)*\(%phaneAttachmentLocant%(,%phaneAttachmentLocant%)*\)"/>
 	<regexToken regex="%phaneAmplification%(,%phaneAmplification%)*-?" symbol="ć" tagname="phaneLocants" determinise="yes"/>
