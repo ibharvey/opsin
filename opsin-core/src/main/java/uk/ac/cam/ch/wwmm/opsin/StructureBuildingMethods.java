@@ -171,6 +171,10 @@ class StructureBuildingMethods {
 		Fragment frag = group.getFrag();
 		if (frag.getOutAtomCount() >=1 && subBracketOrRoot.getAttribute(LOCANT_ATR) != null){
 			String locantString = subBracketOrRoot.getAttributeValue(LOCANT_ATR);
+			if (isPhthaloyl(group, frag) && subBracketOrRoot.getAttribute(MULTIPLIER_ATR) == null &&
+					formPhthalimide(state, group, frag, findSubstitutionTarget(subBracketOrRoot, locantString))) {
+				return;
+			}
 			if (frag.getOutAtomCount() >1){
 				checkAndApplySpecialCaseWhereOutAtomsCanBeCombinedOrThrow(frag, group);
 			}
@@ -232,6 +236,12 @@ class StructureBuildingMethods {
 		if (frag.getOutAtomCount() >= 1){
 			if (subBracketOrRoot.getAttribute(LOCANT_ATR) != null){
 				throw new RuntimeException("Substituent has an unused outAtom and has a locant but locanted substitution should already have been performed!");
+			}
+			if (isPhthaloyl(group, frag) && subBracketOrRoot.getAttribute(MULTIPLIER_ATR) == null) {
+				List<Atom> atomsToJoinTo = findAtomsForSubstitution(subBracketOrRoot, 1, 2);
+				if (atomsToJoinTo != null && formPhthalimide(state, group, frag, atomsToJoinTo.get(0))) {
+					return;
+				}
 			}
 			if (frag.getOutAtomCount() > 1){
 				checkAndApplySpecialCaseWhereOutAtomsCanBeCombinedOrThrow(frag, group);
@@ -2609,6 +2619,34 @@ class StructureBuildingMethods {
 			}
 		}
 		return null;
+	}
+
+	private static boolean isPhthaloyl(Element group, Fragment frag) {
+		return group.getValue().equals("phthal") && frag.getOutAtomCount() == 2 &&
+				frag.getOutAtom(0).getValency() == 1 && frag.getOutAtom(1).getValency() == 1;
+	}
+
+	/**
+	 * Phthaloyl conventionally replaces both hydrogens of an NH2 e.g. N-phthaloylglycine is (1,3-dioxoisoindol-2-yl)acetic acid
+	 * @param state
+	 * @param group
+	 * @param frag
+	 * @param nitrogen
+	 * @return false if this isn't an NH2
+	 * @throws StructureBuildingException
+	 */
+	private static boolean formPhthalimide(BuildState state, Element group, Fragment frag, Atom nitrogen) throws StructureBuildingException {
+		if (nitrogen == null || nitrogen.getElement() != ChemEl.N || nitrogen.getCharge() != 0 || calculateSubstitutableHydrogenAtoms(nitrogen) != 2) {
+			return false;
+		}
+		group.addAttribute(new Attribute(RESOLVED_ATR, "yes"));
+		for (int i = 0; i < 2; i++) {
+			OutAtom outAtom = frag.getOutAtom(0);
+			Atom from = outAtom.getAtom();
+			frag.removeOutAtom(outAtom);
+			state.fragManager.createBond(from, nitrogen, 1);
+		}
+		return true;
 	}
 
 	/**
