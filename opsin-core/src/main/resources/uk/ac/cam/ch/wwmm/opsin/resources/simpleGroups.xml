@@ -435,6 +435,12 @@
 
 	<!--groups that cannot be substituted-->
 	<tokenList tagname="group" type="simpleGroup" subType="simpleGroup" symbol="_">
+		<!-- hydrogen cations and the anion of protium (P-73.1.1, P-81.3), hydron and hydride do not specify a nuclide-->
+		<token value="[H+]">hydron</token>
+		<token value="[1H+]">proton</token>
+		<token value="[2H+]">deuteron</token>
+		<token value="[3H+]">triton</token>
+
 		<token value="F">hydrofluoride|hydrofluorid</token>
 		<token value="Cl">hydrochloride|hydrochlorid</token>
 		<token value="Br">hydrobromide|hydrobromid</token>
