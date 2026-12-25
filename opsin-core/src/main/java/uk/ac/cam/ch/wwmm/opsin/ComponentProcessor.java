@@ -2725,7 +2725,8 @@ class ComponentProcessor {
 				throw new ComponentGenerationException("Too many hydrogen for the number of positions on non carboxylic acid");
 			}
 			for (int i = 0; i< numberToRemove; i++) {
-				Atom functionalAtom = suffixableFragment.removeFunctionalAtom(0).getAtom();
+				//start from the end as an ester is formed with the first functional atom e.g. 5'-(trihydrogen 1-thiodiphosphate)
+				Atom functionalAtom = suffixableFragment.removeFunctionalAtom(suffixableFragment.getFunctionalAtomCount() - 1).getAtom();
 				functionalAtom.neutraliseCharge();
 			}		
 		}

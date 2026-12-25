@@ -1763,7 +1763,8 @@ class StructureBuilder {
 			else if (ateGroup.getAttribute(NUMBEROFFUNCTIONALATOMSTOREMOVE_ATR) != null) {
 				//a substituent may have used a hydroxy that was formed from an explicit hydrogen e.g. the ethyl of 5'-(ethyl hydrogen phosphate)
 				int hydrogensRequested = Integer.parseInt(ateGroup.getAttributeValue(NUMBEROFFUNCTIONALATOMSTOREMOVE_ATR));
-				int hydroxyCount = FragmentTools.findHydroxyLikeTerminalAtoms(ateGroup.getFrag().getAtomList(), ChemEl.O).size();
+				int hydroxyCount = FragmentTools.findHydroxyLikeTerminalAtoms(ateGroup.getFrag().getAtomList(), ChemEl.O).size()
+						+ FragmentTools.findHydroxyLikeTerminalAtoms(ateGroup.getFrag().getAtomList(), ChemEl.S).size();
 				for (int j = br.getFunctionalAtomCount() -1; j >= 1 && hydroxyCount < hydrogensRequested; j--) {
 					Atom functionalAtom = br.getFunctionalAtom(j);
 					if (functionalAtom.getElement() == ChemEl.O) {
