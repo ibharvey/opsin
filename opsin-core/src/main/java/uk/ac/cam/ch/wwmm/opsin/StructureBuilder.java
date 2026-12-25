@@ -1780,7 +1780,7 @@ class StructureBuilder {
 					boolean foundAtom = false;
 					for (Atom a : degenerateAtoms) {
 						if (a.hasLocant(locant) || (isElementSymbol && a.getElement().toString().equals(locant))){
-							//swap locants and element type
+							//swap locants, element type and isotope
 							List<String> tempLocants = new ArrayList<>(a.getLocants());
 							List<String> tempLocants2 = new ArrayList<>(possibleAtom.getLocants());
 							a.clearLocants();
@@ -1794,6 +1794,9 @@ class StructureBuilder {
 							ChemEl originalChemEl = possibleAtom.getElement();
 							possibleAtom.setElement(a.getElement());
 							a.setElement(originalChemEl);
+							Integer originalIsotope = possibleAtom.getIsotope();
+							possibleAtom.setIsotope(a.getIsotope());
+							a.setIsotope(originalIsotope);
 							mainGroupBR.removeFunctionalAtom(i);
 							foundAtom =true;
 							break;

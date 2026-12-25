@@ -117,3 +117,7 @@ ethyl (2-14C)propanoate	InChI=1S/C5H10O2/c1-3-5(6)7-4-2/h3-4H2,1-2H3/i3+2
 #Controls: an isotope specification on a fused ring system, and on a non-fused ring, must keep working
 (2-13C)pyrido[2,3-b]pyrazine	InChI=1S/C7H5N3/c1-2-6-7(9-3-1)10-5-4-8-6/h1-5H/i4+1
 (1-13C)methylbenzene	InChI=1S/C7H8/c1-7-5-3-2-4-6-7/h2-6H,1H3/i1+1
+#Isotopes in front of suffixes, hydro prefixes and as locants
+S-methyl propane(34S1)thioate	InChI=1S/C4H8OS/c1-3-4(5)6-2/h3H2,1-2H3/i6+2
+propane(34S1)thioic S-acid	InChI=1S/C3H6OS/c1-2-3(4)5/h2H2,1H3,(H,4,5)/i5+2
+1-methyl-4-[(R)-phenyl(18O1)methanesulfonyl]benzene	InChI=1S/C14H14O2S/c1-12-7-9-14(10-8-12)17(15,16)11-13-5-3-2-4-6-13/h2-10H,11H2,1H3/i15+2/t17-/m0/s1

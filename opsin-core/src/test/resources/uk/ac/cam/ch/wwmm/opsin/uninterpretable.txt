@@ -75,3 +75,4 @@ propane-1,2,3-triyl acetate propanoate
 3'-chloro-4-fluoroacetophenone
 1,9-butanolide
 2,4-butanolide
+(S)-methanesulfonylbenzene

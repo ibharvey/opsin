@@ -615,10 +615,10 @@ class StereoAnalyser {
 				ChemEl neighbourChemEl = neighbour.getElement();
 				if ((neighbourChemEl.isChalcogen() || neighbourChemEl == ChemEl.N)
 						&& isOnlyBondedToHydrogensOtherThanGivenAtom(neighbour, atom)){
-					if (resonanceAndTautomerismAtomicElementPlusIsotopes.contains(neighbourChemEl.toString() + atom.getIsotope())){
+					if (resonanceAndTautomerismAtomicElementPlusIsotopes.contains(neighbourChemEl.toString() + neighbour.getIsotope())){
 						return true;
 					}
-					resonanceAndTautomerismAtomicElementPlusIsotopes.add(neighbourChemEl.toString() + atom.getIsotope());
+					resonanceAndTautomerismAtomicElementPlusIsotopes.add(neighbourChemEl.toString() + neighbour.getIsotope());
 				}
 				if (neighbourChemEl == ChemEl.H && neighbour.getBondCount()==1){
 					//terminal H atom neighbour
