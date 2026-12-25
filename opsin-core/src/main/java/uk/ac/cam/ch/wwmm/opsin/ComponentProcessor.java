@@ -4143,7 +4143,7 @@ class ComponentProcessor {
 			// IUPAC assigns locant 8 to the first bridge atom of bridged pyrrolizines, so remove the 8 alias from fusion atom 7a
 			ringFrag.getAtomByLocantOrThrow("7a").removeLocant("8");
 		}
-		Map<Fragment, Atom[]> bridgeToRingAtoms = new LinkedHashMap<>();
+		List<BridgeToAttach> bridgesToAttach = new ArrayList<>();
 		for (Element bridge : bridges) {
 			Element possibleMultiplier = OpsinTools.getPreviousSibling(bridge);
 			List<String[]> locants = null;
@@ -4183,48 +4183,96 @@ class ComponentProcessor {
 				}
 			}
 			for (int i = 0; i < multiplier; i++) {
-				Fragment bridgeFrag = state.fragManager.buildSMILES(bridge.getAttributeValue(VALUE_ATR), groupEl, NONE_LABELS_VAL);
-				Atom[] ringAtoms;
-				if (locants != null) {
-					String[] locantArray = locants.get(i);
-					if (locantArray.length == 2) {
-						bridgeFrag.getOutAtom(0).setLocant(locantArray[0]);
-						bridgeFrag.getOutAtom(1).setLocant(locantArray[1]);
-					}
-					ringAtoms = StructureBuildingMethods.formEpoxide(state, bridgeFrag, ringFrag.getDefaultInAtomOrFirstAtom());
-				}
-				else{
-					List<Atom> possibleAtoms = FragmentTools.findSubstituableAtoms(ringFrag, 1);
-					if (possibleAtoms.isEmpty()) {
-						throw new StructureBuildingException("Unable to find suitable atom to form bridge");
-					}
-					if (AmbiguityChecker.isSubstitutionAmbiguous(possibleAtoms, 1)) {
-						state.addIsAmbiguous("Addition of bridge to: " + groupEl.getValue());
-					}
-					ringAtoms = StructureBuildingMethods.formEpoxide(state, bridgeFrag, possibleAtoms.get(0));
-				}
-				bridgeToRingAtoms.put(bridgeFrag, ringAtoms);
-				state.fragManager.incorporateFragment(bridgeFrag, ringFrag);
+				bridgesToAttach.add(new BridgeToAttach(bridge, locants != null ? locants.get(i) : null));
 			}
 			bridge.detach();
 		}
 		int highestLocant = getHighestNumericLocant(ringFrag);
+		while (!bridgesToAttach.isEmpty()) {
+			//dependent bridges are attached to the atoms of other bridges (P-25.4.5.1), hence these other bridges need to be attached and numbered first
+			List<BridgeToAttach> attachable = new ArrayList<>();
+			for (BridgeToAttach bridge : bridgesToAttach) {
+				if (bridge.locants == null || (ringFrag.getAtomByLocant(bridge.locants[0]) != null && ringFrag.getAtomByLocant(bridge.locants[1]) != null)) {
+					attachable.add(bridge);
+				}
+			}
+			if (attachable.isEmpty()) {
+				for (String locant : bridgesToAttach.get(0).locants) {
+					ringFrag.getAtomByLocantOrThrow(locant);
+				}
+			}
+			highestLocant = attachAndNumberBridges(groupEl, attachable, highestLocant);
+			bridgesToAttach.removeAll(attachable);
+		}
+	}
+
+	/**
+	 * A bridge and the locants of the atoms it is attached to (null if not specified)
+	 */
+	private static class BridgeToAttach {
+		private final Element bridgeEl;
+		private final String[] locants;
+
+		BridgeToAttach(Element bridgeEl, String[] locants) {
+			this.bridgeEl = bridgeEl;
+			this.locants = locants;
+		}
+	}
+
+	/**
+	 * Attaches bridges to a ring system and numbers their atoms
+	 * @param groupEl
+	 * @param bridges
+	 * @param highestLocant The highest numeric locant used so far
+	 * @return The highest numeric locant used after numbering the bridges
+	 * @throws StructureBuildingException
+	 */
+	private int attachAndNumberBridges(Element groupEl, List<BridgeToAttach> bridges, int highestLocant) throws StructureBuildingException {
+		Fragment ringFrag = groupEl.getFrag();
+		Map<Fragment, Atom[]> bridgeToRingAtoms = new LinkedHashMap<>();
+		Map<Fragment, Atom[]> bridgeToEnds = new HashMap<>();
+		Map<Fragment, Element> bridgeToElement = new HashMap<>();
+		for (BridgeToAttach bridge : bridges) {
+			Fragment bridgeFrag = FusedRingBridgeBuilder.buildBridge(state, bridge.bridgeEl, groupEl);
+			bridgeToElement.put(bridgeFrag, bridge.bridgeEl);
+			bridgeToEnds.put(bridgeFrag, new Atom[] {bridgeFrag.getOutAtom(0).getAtom(), bridgeFrag.getOutAtom(1).getAtom()});
+			Atom[] ringAtoms;
+			if (bridge.locants != null) {
+				bridgeFrag.getOutAtom(0).setLocant(bridge.locants[0]);
+				bridgeFrag.getOutAtom(1).setLocant(bridge.locants[1]);
+				ringAtoms = StructureBuildingMethods.formEpoxide(state, bridgeFrag, ringFrag.getDefaultInAtomOrFirstAtom());
+			}
+			else{
+				List<Atom> possibleAtoms = FragmentTools.findSubstituableAtoms(ringFrag, 1);
+				if (possibleAtoms.isEmpty()) {
+					throw new StructureBuildingException("Unable to find suitable atom to form bridge");
+				}
+				if (AmbiguityChecker.isSubstitutionAmbiguous(possibleAtoms, 1)) {
+					state.addIsAmbiguous("Addition of bridge to: " + groupEl.getValue());
+				}
+				ringAtoms = StructureBuildingMethods.formEpoxide(state, bridgeFrag, possibleAtoms.get(0));
+			}
+			bridgeToRingAtoms.put(bridgeFrag, ringAtoms);
+			state.fragManager.incorporateFragment(bridgeFrag, ringFrag);
+		}
 		List<Fragment> bridgeFragments = new ArrayList<>(bridgeToRingAtoms.keySet());
 		Collections.sort(bridgeFragments, new SortBridgesByHighestLocantedBridgehead(bridgeToRingAtoms));
 		for (Fragment bridgeFragment: bridgeFragments) {
 			List<Atom> bridgeFragmentAtoms = bridgeFragment.getAtomList();
 			Atom[] ringAtoms = bridgeToRingAtoms.get(bridgeFragment);
-			if (getLocantNumber(ringAtoms[0]) <= getLocantNumber(ringAtoms[1])){
-				for (int i = bridgeFragmentAtoms.size() - 1; i >=0; i--) {
-					bridgeFragmentAtoms.get(i).addLocant(String.valueOf(++highestLocant));
-				}
-			}
-			else{
-				for (Atom atom : bridgeFragmentAtoms) {
+			Atom[] ends = bridgeToEnds.get(bridgeFragment);
+			boolean startFromLast = getLocantNumber(ringAtoms[0]) <= getLocantNumber(ringAtoms[1]);
+			List<Atom> atomsToNumber = FusedRingBridgeBuilder.getAtomsInNumberingOrder(bridgeToElement.get(bridgeFragment), bridgeFragmentAtoms, ends[0], ends[1], startFromLast);
+			if (atomsToNumber != null) {
+				for (Atom atom : atomsToNumber) {
 					atom.addLocant(String.valueOf(++highestLocant));
 				}
 			}
+			else {
+				highestLocant += bridgeFragmentAtoms.size();
+			}
 		}
+		return highestLocant;
 	}
 
 	private static int getLocantNumber(Atom atom) {

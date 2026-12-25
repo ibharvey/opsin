@@ -148,6 +148,9 @@ class ComponentGenerator {
 			processRings(group);//processes cyclo, von baeyer and spiro tokens
 			handleGroupIrregularities(group);//handles benzyl, diethylene glycol, phenanthrone and other awkward bits of nomenclature
 		}
+		for (Element subOrRoot: substituentsAndRoot) {
+			FusedRingBridgeBuilder.combineBridgeParts(subOrRoot);
+		}
 		for (Element bracket : brackets) {
 			moveDetachableHetAtomRepl(bracket);
 		}

@@ -86,7 +86,7 @@
 		<!--Many of these other bridges could be handled systematically,
 		but as bridging nomenclature is rarely used and there are significant divergences
 		between IUPAC, CAS and Beilstein this may not be worth the effort-->
-		<token value="-C=C-">etheno</token>
+		<token value="-C=C-">etheno|epietheno</token>
 		<token value="-C=CC-">prop[1]eno|propeno</token>
 		<token value="-C=CCC-">but[1]eno|[1]buteno|but-1-eno</token>
 		<token value="-CC=CC-">but[2]eno|[2]buteno|but-2-eno</token>
@@ -120,7 +120,7 @@
 		<token value="-CC=">(ethanylylidene)|ethanylylidene|epiethanylylidene</token>
 		<token value="=CC=">(ethanediylidene)|ethanediylidene|epiethanediylidene</token>
 		<token value="-CCC=">(propan[1]yl[3]ylidene)|propan[1]yl[3]ylidene</token>
-		<token value="-C=CC=">(prop[1]en[1]yl[3]ylidene)|prop[1]en[1]yl[3]ylidene</token>
+		<token value="-C=CC=">(prop[1]en[1]yl[3]ylidene)|prop[1]en[1]yl[3]ylidene|(epiprop[1]en[1]yl[3]ylidene)|epiprop[1]en[1]yl[3]ylidene</token>
 		<token value="=NN=">(diazanediylidene)|diazanediylidene|epidiazanediylidene</token><!--azino handled as a substituent-->
 
 		<token value="-OC-">(epoxymethano)|oxaethano</token>
@@ -132,6 +132,21 @@
 		<token value="-COC=">(methanooxymetheno)|(methanoxymetheno)|epi[2]oxapropan-1-yl-3-ylidene</token>
 		<token value="-OCN=C-">(epoxymethanoazenometheno)|(epoxymethanonitrilometheno)|[1]oxa[3]azabut-3-eno</token>
 		<token value="-OC=NC-">(epoxymethenoazenomethano)|(epoxymethenonitrilomethano)|[1]oxa[3]azabut-2-eno</token>
+	</tokenList>
+	<tokenList tagname="fusedRingBridge" symbol="ź"><!--only bridges when part of a composite bridge e.g. methanooxymethano-->
+		<token value="-O-">oxy</token>
+		<token value="-S-">sulfano|thio</token>
+		<token value="-[SeH2]-">selano|seleno</token>
+		<token value="-[TeH2]-">tellano|telluro</token>
+		<token value="-N-">azano|imino</token>
+	</tokenList>
+	<tokenList tagname="fusedRingBridge" symbol="ż"><!--cyclic bridges, preceded by the locants of the atoms that are attached-->
+		<token value="c1ccccc1" labels="1/2/3/4/5/6">benzeno|epibenzeno</token>
+		<token value="c1cccc2ccccc12" labels="1/2/3/4/4a/5/6/7/8/8a">naphthaleno|epinaphthaleno</token>
+		<token value="o1cccc1" labels="1/2/3/4/5">furano|epifurano</token>
+		<token value="s1cccc1" labels="1/2/3/4/5">thiopheno|epithiopheno</token>
+		<token value="[nH]1cccc1" labels="1/2/3/4/5">pyrrolo|epipyrrolo</token>
+		<token value="n1ccccc1" labels="1/2/3/4/5/6">pyridino|epipyridino</token>
 	</tokenList>
 	<tokenList tagname="group" type="substituent" subType="multiRadicalSubstituent" symbol="Ù">
 		<token value="N" outIDs="1,1,1">amine|amin</token><!--Can not be used as the core of multiplicative nomenclature-->

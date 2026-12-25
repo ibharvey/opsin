@@ -2286,7 +2286,7 @@ class StructureBuildingMethods {
 			throw new StructureBuildingException("Epoxides must be formed between two different atoms");
 		}
 		int bondValency = outAtom2.getValency();
-		if (outAtom2.getAtom().hasSpareValency() && !secondAtomToJoinTo.hasSpareValency()) {
+		if (outAtom2.getAtom().hasSpareValency() && !outAtom2.getAtom().getAtomIsInACycle() && !secondAtomToJoinTo.hasSpareValency()) {
 			//bridging groups like azeno are treated as aromatic so that it is not fixed as to which of the two bonds is the double bond
 			//if connected to a saturated group though, one of them must be a double bond
 			bondValency = 2;
