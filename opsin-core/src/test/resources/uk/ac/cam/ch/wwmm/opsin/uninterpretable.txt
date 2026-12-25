@@ -157,3 +157,6 @@ angiotensin III
 (5,7-dihydroxyflavone)-(5->6)-(4',5,7-trihydroxyflavone)
 O-methylbenzoic acid
 (S)-(3-acetylpiperidin-1-yl)(1,3-benzoxazol-2-yl)phosphane
+tetralin hydroperoxide
+quercetin acetate
+ethyl potassium 2-methylsuccinate

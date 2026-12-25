@@ -2490,6 +2490,17 @@ class StructureBuilder {
 				//e.g. acetylide dianion --> acetylide monoanion
 				return;
 			}
+			if (positivelyChargedComponents.isEmpty() && cationicElements.isEmpty() && !explicitStoichiometryPresent) {//not e.g. phenol acetate (1:1)
+				for (Element wordRule : negativelyChargedComponents) {
+					if ("hydroperoxide".equals(wordRule.getAttributeValue(VALUE_ATR))) {
+						throw new StructureBuildingException("The position of the hydroperoxide is not indicated");//e.g. tetralin hydroperoxide
+					}
+				}
+				if (formEstersOfNitrogenFreeAlcohol(wordRules, negativelyChargedComponents, componentToBR) ||
+						formAlkaliMetalSaltOfMonoester(wordRules, negativelyChargedComponents, componentToBR)) {
+					return;
+				}
+			}
 			//neutralise functionalAtoms if they are the sole cause of the negative charge and multiple molecules are present
 			int chargeOnFunctionalAtoms = 0;
 			for (Element wordRule : wordRules) {
@@ -2514,6 +2525,118 @@ class StructureBuilder {
 				}
 			}
 		}
+	}
+
+	/**
+	 * A compound without nitrogen isn't expected to form a salt with a carboxylic acid. If it is an alcohol/phenol an ester is meant
+	 * e.g. vanillin acetate, hydroquinone diacetate
+	 * @param wordRules
+	 * @param acids
+	 * @param componentToBR
+	 * @return true if esters were formed
+	 * @throws StructureBuildingException if which hydroxys are esterified is not clear
+	 */
+	private boolean formEstersOfNitrogenFreeAlcohol(List<Element> wordRules, List<Element> acids, Map<Element, BuildResults> componentToBR) throws StructureBuildingException {
+		if (acids.size() != wordRules.size() - 1 || acids.contains(wordRules.get(0))) {
+			return false;
+		}
+		List<Atom> carboxylates = new ArrayList<>();
+		for (Element acid : acids) {
+			BuildResults br = componentToBR.get(acid);
+			int acidMolecules = Math.max(1, OpsinTools.getChildElementsWithTagNames(acid, new String[]{WORD_EL, WORDRULE_EL}).size());//e.g. 2 for diacetate
+			if (br.getCharge() != -acidMolecules || br.getFunctionalAtomCount() != acidMolecules) {
+				return false;
+			}
+			for (int i = 0; i < acidMolecules; i++) {
+				Atom oxygen = br.getFunctionalAtom(i);
+				if (oxygen.getCharge() != -1 || !isCarboxylate(oxygen)) {
+					return false;
+				}
+				carboxylates.add(oxygen);
+			}
+		}
+		List<Atom> hydroxys = new ArrayList<>();
+		for (Fragment frag : componentToBR.get(wordRules.get(0)).getFragments()) {
+			for (Atom atom : frag) {
+				if (atom.getElement() != ChemEl.C && atom.getElement() != ChemEl.O && atom.getElement() != ChemEl.H && !atom.getElement().isHalogen()) {
+					return false;
+				}
+			}
+			hydroxys.addAll(FragmentTools.findHydroxyGroups(frag));
+		}
+		if (hydroxys.isEmpty()) {
+			return false;
+		}
+		boolean isMonoglyceride = carboxylates.size() == 1 && wordRules.get(0).getAttributeValue(VALUE_ATR).matches("glycerine?");//1-position assumed, as for glycerol
+		if (hydroxys.size() < carboxylates.size() || (!isMonoglyceride && AmbiguityChecker.isSubstitutionAmbiguous(hydroxys, carboxylates.size()))) {
+			throw new StructureBuildingException("Unclear which of the hydroxys of " + wordRules.get(0).getAttributeValue(VALUE_ATR) + " are esterified");
+		}
+		for (int i = 0; i < carboxylates.size(); i++) {
+			Atom oxygen = carboxylates.get(i);
+			Atom hydroxy = hydroxys.get(i);
+			Atom acylCarbon = oxygen.getAtomNeighbours().get(0);
+			oxygen.getFrag().removeFunctionalAtom(oxygen);
+			state.fragManager.removeAtomAndAssociatedBonds(oxygen);//the oxygen of the alcohol is kept as this may be attached to a stereocentre
+			state.fragManager.createBond(acylCarbon, hydroxy, 1);
+		}
+		return true;
+	}
+
+	/**
+	 * In ethyl potassium malonate the two cations of the diester are listed, rather than an organometallic being present
+	 * @param wordRules
+	 * @param acids
+	 * @param componentToBR
+	 * @return true if a salt was formed
+	 * @throws StructureBuildingException if it is not clear which acid is esterified
+	 */
+	private boolean formAlkaliMetalSaltOfMonoester(List<Element> wordRules, List<Element> acids, Map<Element, BuildResults> componentToBR) throws StructureBuildingException {
+		if (wordRules.size() != 2 || acids.size() != 1 || acids.get(0) != wordRules.get(1)) {
+			return false;
+		}
+		BuildResults acid = componentToBR.get(acids.get(0));
+		if (acid.getCharge() != -2 || acid.getFunctionalAtomCount() != 2) {
+			return false;
+		}
+		Atom metal = null;
+		for (Fragment frag : componentToBR.get(wordRules.get(0)).getFragments()) {
+			for (Atom atom : frag) {
+				if (isAlkaliMetal(atom) && atom.getCharge() == 0 && atom.getBondCount() == 1) {
+					metal = atom;
+				}
+			}
+		}
+		if (metal == null) {
+			return false;
+		}
+		Atom oxygen = acid.getFunctionalAtom(0);
+		if (!AmbiguityChecker.allAtomsEquivalent(Arrays.asList(oxygen, acid.getFunctionalAtom(1)))) {
+			throw new StructureBuildingException("Unclear which acid is esterified and which forms a salt");
+		}
+		Bond bond = metal.getFirstBond();
+		Atom alkyl = bond.getOtherAtom(metal);
+		state.fragManager.removeBond(bond);
+		state.fragManager.createBond(oxygen, alkyl, 1);
+		oxygen.getFrag().removeFunctionalAtom(oxygen);
+		oxygen.neutraliseCharge();
+		metal.addChargeAndProtons(1, 0);
+		return true;
+	}
+
+	private boolean isCarboxylate(Atom atom) {
+		if (atom.getElement() != ChemEl.O || atom.getBondCount() != 1) {
+			return false;
+		}
+		Atom carbon = atom.getFirstBond().getOtherAtom(atom);
+		if (carbon.getElement() != ChemEl.C) {
+			return false;
+		}
+		for (Bond bond : carbon.getBonds()) {
+			if (bond.getOrder() == 2 && bond.getOtherAtom(carbon).getElement() == ChemEl.O) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private List<Element> getMetalsThatCanBeImplicitlyCations(Element molecule) {

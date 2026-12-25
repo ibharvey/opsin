@@ -89,6 +89,7 @@
 		<token value="NS(=O)(=O)c1cccc2c(N(C)C)cccc12" functionalIDs="1,1">dansylamide|dansylamid</token>
 		<token value="CC(=O)NC(=O)C" functionalIDs="4">diacetamide|diacetamid</token>
 		<token value="CC(CC(C)(N)C)=O">diacetonamine|diacetonamin</token>
+		<token value="CC(C)(OO)c1ccccc1">cumene hydroperoxide</token>
 		<token value="CC(CC(C)(O)C)=O">diacetone alcohol</token>
 		<token value="O=P(OC)(OC=C(Cl)Cl)OC">dichlorvos</token>
 		<token value="N#CC#N">dicyan</token>

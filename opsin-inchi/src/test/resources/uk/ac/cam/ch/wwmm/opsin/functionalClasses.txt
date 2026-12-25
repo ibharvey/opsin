@@ -57,3 +57,4 @@ N,N'-dioctylperylene-3,4,9,10-tetracarboxylic diimide	InChI=1/C40H42N2O4/c1-3-5-
 naphthalene-1,4,5,8-tetracarboxylic dianhydride	InChI=1/C14H4O6/c15-11-5-1-2-6-10-8(14(18)20-12(6)16)4-3-7(9(5)10)13(17)19-11/h1-4H
 benzene-1,2,4,5-tetracarboxylic dianhydride	InChI=1/C10H2O6/c11-7-3-1-4-6(10(14)16-8(4)12)2-5(3)9(13)15-7/h1-2H
 benzene-1,2,4-tricarboxylic anhydride	InChI=1/C9H4O5/c10-7(11)4-1-2-5-6(3-4)9(13)14-8(5)12/h1-3H,(H,10,11)/f/h10H
+cumene hydroperoxide	InChI=1/C9H12O2/c1-9(2,11-10)8-6-4-3-5-7-8/h3-7,10H,1-2H3

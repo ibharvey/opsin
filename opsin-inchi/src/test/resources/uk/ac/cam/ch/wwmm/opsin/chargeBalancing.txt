@@ -8,3 +8,4 @@ tetrabutylammonium tribromide	InChI=1S/C16H36N.Br3/c1-5-9-13-17(14-10-6-2,15-11-
 N-Hydroxysulfosuccinimide sodium salt	InChI=1S/C4H5NO6S.Na/c6-3-1-2(12(9,10)11)4(7)5(3)8;/h2,8H,1H2,(H,9,10,11);/q;+1/p-1
 potassium phthalimide	InChI=1/C8H5NO2.K/c10-7-5-3-1-2-4-6(5)8(11)9-7;/h1-4H,(H,9,10,11);/q;+1/p-1/fC8H4NO2.K/q-1;m
 sodium imidazole	InChI=1/C3H3N2.Na/c1-2-5-3-4-1;/h1-3H;/q-1;+1
+ethyl potassium malonate	InChI=1/C5H8O4.K/c1-2-9-5(8)3-4(6)7;/h2-3H2,1H3,(H,6,7);/q;+1/p-1/fC5H7O4.K/q-1;m
