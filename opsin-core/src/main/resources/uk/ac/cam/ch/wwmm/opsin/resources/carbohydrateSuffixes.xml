@@ -28,6 +28,7 @@
 		<token value="arate">arate|arat|arate(2-)|arat(2-)</token>
 		<token value="aric acid">aric acid|aricacid</token>
 		<token value="onamide" locant="1">onamide|onamid</token>
+		<token value="onohydrazide" locant="1">onohydrazide|onohydrazid</token>
 		<token value="onate" locant="1">onate|onat</token>
 		<token value="onic acid" locant="1">onic acid|onicacid</token>
 		<token value="ononitrile" locant="1">ononitrile|ononitril</token>

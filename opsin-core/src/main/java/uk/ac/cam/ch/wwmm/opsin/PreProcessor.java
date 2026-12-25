@@ -3,6 +3,7 @@ package uk.ac.cam.ch.wwmm.opsin;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Takes a name:
@@ -12,6 +13,7 @@ import java.util.Map;
  *
  */
 class PreProcessor {
+	private static final Pattern MATCH_BRACKETED_GLYCOSIDE_WITH_ACID_SUFFIX = Pattern.compile("(osid)([)\\]}])((?:ur)?on(?:ate?|ic acid|amide?|onitrile?))(?![a-z])", Pattern.CASE_INSENSITIVE);
 	private static final Map<String, String> DOTENCLOSED_TO_DESIRED = new HashMap<>();
 	private static final Map<String, String> XMLENTITY_TO_DESIRED = new HashMap<>();
 
@@ -61,7 +63,16 @@ class PreProcessor {
 		
 		chemicalName = performMultiCharacterReplacements(chemicalName);
 		chemicalName = StringTools.convertNonAsciiAndNormaliseRepresentation(chemicalName);
-		return chemicalName;
+		return moveGlycosideAcidSuffixIntoBracket(chemicalName);
+	}
+
+	/**
+	 * e.g. (methyl alpha-D-glucopyranosid)uronate --> (methyl alpha-D-glucopyranosiduronate) i.e. so that the suffixes are next to each other
+	 * @param chemicalName
+	 * @return
+	 */
+	private static String moveGlycosideAcidSuffixIntoBracket(String chemicalName) {
+		return MATCH_BRACKETED_GLYCOSIDE_WITH_ACID_SUFFIX.matcher(chemicalName).replaceAll("$1$3$2");
 	}
 
 	private static String performMultiCharacterReplacements(String chemicalName) {

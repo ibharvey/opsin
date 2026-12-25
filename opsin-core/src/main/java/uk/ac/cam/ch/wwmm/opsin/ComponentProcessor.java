@@ -1668,6 +1668,19 @@ class ComponentProcessor {
 	}
 
 	/**
+	 * In names such as methyl (methyl alpha-D-glucopyranosid)uronate the glycoside's substituent is not a separate word as it is within a bracket.
+	 * Hence give it the locant of the glycosidic oxygen
+	 * @param subOrRoot The glycoside
+	 * @param anomericCarbon
+	 */
+	private static void locantGlycosylatingSubstituentIfWithinBracket(Element subOrRoot, Atom anomericCarbon) {
+		Element substituent = ComponentGenerator.findUnlocantedSubstituentOfBracketedGlycoside(subOrRoot);
+		if (substituent != null) {
+			substituent.insertChild(new TokenEl(LOCANT_EL, "O" + anomericCarbon.getFirstLocant()), 0);
+		}
+	}
+
+	/**
 	 * Cyclises carbohydrates and regularises their suffixes
 	 * @param subOrRoot
 	 * @throws StructureBuildingException
@@ -1748,6 +1761,9 @@ class ComponentProcessor {
 						suffix.addAttribute(new Attribute(LOCANT_ATR, potentialCarbonyl.getFirstLocant()));
 						if (value.equals("glycoside") && OpsinTools.getParentWordRule(subOrRoot).getAttributeValue(WORDRULE_ATR).equals(WordRule.simple.toString())){
 							throw new StructureBuildingException("A glycoside requires a space-separated substituent e.g. methyl alpha-D-glucopyranoside");
+						}
+						if (value.equals("glycoside")) {
+							locantGlycosylatingSubstituentIfWithinBracket(subOrRoot, potentialCarbonyl);
 						}
 					}
 				}

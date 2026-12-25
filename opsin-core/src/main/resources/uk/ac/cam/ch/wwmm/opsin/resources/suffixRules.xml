@@ -348,6 +348,9 @@ sense of this -->
 	<rule value="onamide_aldehyde">
 		<addgroup SMILES="[*]N" functionalIDs="2,2" />
 	</rule>
+	<rule value="onohydrazide_aldehyde">
+		<addgroup SMILES="[*]NN" labels="/1'/2'"/>
+	</rule>
 	<rule value="ononitrile_aldehyde">
 		<removeTerminalOxygen order="2" />
 		<addgroup SMILES="[*]#N"/>

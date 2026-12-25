@@ -148,6 +148,51 @@ class ComponentGenerator {
 		for (Element bracket : brackets) {
 			moveDetachableHetAtomRepl(bracket);
 		}
+		for (Element subOrRoot : substituentsAndRoot) {
+			bracketSubstituentOfBracketedGlycoside(subOrRoot);
+		}
+	}
+
+	/**
+	 * Within brackets there isn't a space between a glycoside and its substituent hence the extent of the substituent must be indicated
+	 * e.g. methyl (4-nitrophenyl beta-D-glucopyranosid)uronate --> methyl ((4-nitrophenyl)beta-D-glucopyranosid)uronate
+	 * @param subOrRoot
+	 */
+	private static void bracketSubstituentOfBracketedGlycoside(Element subOrRoot) {
+		for (Element suffix : subOrRoot.getChildElements(SUFFIX_EL)) {
+			if (!suffix.getAttributeValue(VALUE_ATR).equals("glycoside")) {
+				continue;
+			}
+			Element substituent = findUnlocantedSubstituentOfBracketedGlycoside(subOrRoot);
+			if (substituent != null && OpsinTools.getPreviousSibling(substituent) != null) {
+				Element parent = substituent.getParent();
+				Element bracket = new GroupingEl(BRACKET_EL);
+				for (int i = parent.indexOf(substituent); i >= 0; i--) {
+					Element child = parent.getChild(0);
+					child.detach();
+					bracket.addChild(child);
+				}
+				parent.insertChild(bracket, 0);
+			}
+			return;
+		}
+	}
+
+	/**
+	 * @param subOrRoot
+	 * @return The closest unlocanted substituent to the glycoside or null if there isn't one or the glycoside isn't within a bracket
+	 */
+	static Element findUnlocantedSubstituentOfBracketedGlycoside(Element subOrRoot) {
+		if (!subOrRoot.getParent().getName().equals(BRACKET_EL)) {
+			return null;
+		}
+		for (Element el = OpsinTools.getPreviousSibling(subOrRoot); el != null; el = OpsinTools.getPreviousSibling(el)) {
+			String firstChildName = el.getChild(0).getName();
+			if (firstChildName.equals(GROUP_EL) || el.getName().equals(BRACKET_EL) && !firstChildName.equals(LOCANT_EL)) {
+				return el;
+			}
+		}
+		return null;
 	}
 
 	/**
