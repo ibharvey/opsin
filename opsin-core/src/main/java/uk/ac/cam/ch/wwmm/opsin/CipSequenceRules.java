@@ -26,9 +26,20 @@ class CipSequenceRules {
 	}
 	
 	private final Atom chiralAtom;
+	private final boolean duplicateChiralAtom;
 	
     CipSequenceRules(Atom chiralAtom) {
+		this(chiralAtom, false);
+	}
+
+	/**
+	 * @param chiralAtom
+	 * @param duplicateChiralAtom Whether a higher order bond to the chiralAtom involves duplication of it.
+	 * This is the case when it is an atom at the end of a chirality axis within an aromatic ring, rather than a chirality centre
+	 */
+    CipSequenceRules(Atom chiralAtom, boolean duplicateChiralAtom) {
 		this.chiralAtom = chiralAtom;
+		this.duplicateChiralAtom = duplicateChiralAtom;
 	}
     
 	/**
@@ -368,7 +379,7 @@ class CipSequenceRules {
 			List<AtomWithHistory> neighboursWithHistory = new ArrayList<>();
 			for(Bond b :  atom.getBonds()) {
 				Atom atomBondConnectsTo = b.getOtherAtom(atom);
-				if (!atomBondConnectsTo.equals(chiralAtom)) {//P-91.1.4.2.4 (higher order bonds to chiral centre do not involve duplication of atoms)
+				if (duplicateChiralAtom || !atomBondConnectsTo.equals(chiralAtom)) {//P-91.1.4.2.4 (higher order bonds to chiral centre do not involve duplication of atoms)
 					for (int j = b.getOrder(); j >1; j--) {//add ghost atoms to represent higher order bonds
 						Atom ghost = new Atom(atomBondConnectsTo.getElement());
 						if (rule > 0) {

@@ -133,10 +133,8 @@ class StereoAnalyser {
 			List<Atom> nbors = new ArrayList<>();
 			Atom from = bond.getFromAtom();
 			Atom to = bond.getToAtom();
-			nbors.addAll(new CipSequenceRules(from).getNeighbouringAtomsInCipOrder());
-			nbors.addAll(new CipSequenceRules(to).getNeighbouringAtomsInCipOrder());
-			nbors.remove(from);
-			nbors.remove(to);
+			nbors.addAll(new CipSequenceRules(from, true).getNeighbouringAtomsInCipOrderIgnoringGivenNeighbour(to));
+			nbors.addAll(new CipSequenceRules(to, true).getNeighbouringAtomsInCipOrderIgnoringGivenNeighbour(from));
 			// ...of course the CIP comparator gives them in the wrong order :-),
 			// it doesn't actually matter due to the axial nature
 			Collections.reverse(nbors);
