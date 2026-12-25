@@ -34,7 +34,7 @@ Methyl L-glycero-alpha-D-manno-heptopyranoside	InChI=1S/C8H16O7/c1-14-8-6(13)4(1
 Methyl beta-D-fructofuranoside	InChI=1S/C7H14O6/c1-12-7(3-9)6(11)5(10)4(2-8)13-7/h4-6,8-11H,2-3H2,1H3/t4-,5-,6+,7-/m1/s1
 Methyl 5-acetamido-3,5-dideoxy-D-glycero-beta-D-galacto-non-2-ulopyranosonate	InChI=1S/C12H21NO9/c1-5(15)13-8-6(16)3-12(20,11(19)21-2)22-10(8)9(18)7(17)4-14/h6-10,14,16-18,20H,3-4H2,1-2H3,(H,13,15)/t6-,7+,8+,9+,10+,12-/m0/s1
 alpha,beta-D-Fructofuranose 6-phosphate	InChI=1S/C6H13O9P/c7-2-6(10)5(9)4(8)3(15-6)1-14-16(11,12)13/h3-5,7-10H,1-2H2,(H2,11,12,13)/t3-,4-,5+,6?/m1/s1
-#(6S)-1,2-O-isopropylidene-alpha-D-gluco-hexodialdo-1,4:6,3-difuranose
+(6S)-1,2-O-isopropylidene-alpha-D-gluco-hexodialdo-1,4:6,3-difuranose	InChI=1S/C9H14O6/c1-9(2)14-6-5-4(13-8(6)15-9)3(10)7(11)12-5/h3-8,10-11H,1-2H3/t3-,4+,5-,6+,7-,8+/m0/s1
 D-ribo-Pentose	InChI=1S/C5H10O5/c6-1-3(8)5(10)4(9)2-7/h1,3-5,7-10H,2H2/t3-,4+,5-/m0/s1
 D-glycero-D-gluco-Heptose	InChI=1S/C7H14O7/c8-1-3(10)5(12)7(14)6(13)4(11)2-9/h1,3-7,9-14H,2H2/t3-,4+,5+,6+,7-/m0/s1
 L-ribo-D-manno-Nonose	InChI=1S/C9H18O9/c10-1-3(12)5(14)7(16)9(18)8(17)6(15)4(13)2-11/h1,3-9,11-18H,2H2/t3-,4+,5-,6+,7+,8+,9+/m1/s1
@@ -43,7 +43,7 @@ L-threo-Tetrodialdose	InChI=1S/C4H6O4/c5-1-3(7)4(8)2-6/h1-4,7-8H/t3-,4-/m0/s1
 galacto-Hexodialdose	InChI=1S/C6H10O6/c7-1-3(9)5(11)6(12)4(10)2-8/h1-6,9-12H/t3-,4+,5+,6-
 alpha-D-gluco-Hexodialdo-1,5-pyranose	InChI=1S/C6H10O6/c7-1-2-3(8)4(9)5(10)6(11)12-2/h1-6,8-11H/t2-,3-,4+,5-,6+/m1/s1
 (6R)-D-gluco-Hexodialdo-6,2-pyranose	InChI=1S/C6H10O6/c7-1-2-3(8)4(9)5(10)6(11)12-2/h1-6,8-11H/t2-,3+,4-,5-,6+/m0/s1
-#Methyl alpha-D-gluco-hexodialdo-6,3-furanose-1,5-pyranoside	InChI=1S/C7H12O6/c1-11-7-3(9)4-2(8)5(13-7)6(10)12-4/h2-10H,1H3/t2-,3+,4-,5-,6?,7-/m0/s1
+Methyl alpha-D-gluco-hexodialdo-6,3-furanose-1,5-pyranoside	InChI=1S/C7H12O6/c1-11-7-3(9)4-2(8)5(13-7)6(10)12-4/h2-10H,1H3/t2-,3+,4-,5-,6?,7-/m0/s1
 D-glycero-Tetrulose	InChI=1S/C4H8O4/c5-1-3(7)4(8)2-6/h3,5-7H,1-2H2/t3-/m1/s1
 D-lyxo-Hex-2-ulose	InChI=1S/C6H12O6/c7-1-3(9)5(11)6(12)4(10)2-8/h3,5-9,11-12H,1-2H2/t3-,5+,6-/m1/s1
 D-altro-Hept-2-ulopyranose	InChI=1S/C7H14O7/c8-1-3-4(10)5(11)6(12)7(13,2-9)14-3/h3-6,8-13H,1-2H2/t3-,4-,5-,6+,7?/m1/s1

@@ -1841,9 +1841,15 @@ class ComponentProcessor {
 					if (cyclisationPerformed){
 						throw new StructureBuildingException("OPSIN bug: Carbohydate cyclised twice!");
 					}
-					Element ringSize = nextSibling;
-					cycliseCarbohydrateAndApplyAlphaBetaStereo(carbohydrate, ringSize, potentialCarbonyl);
-					ringSize.detach();
+					List<Element> ringSizes = findCarbohydrateRingSizes(nextSibling, potentialCarbonyl);
+					for (Element ringSize : ringSizes) {
+						Element followingEl = OpsinTools.getNextSibling(ringSize);
+						if (ringSizes.size() == 1 || followingEl == null || !followingEl.getName().equals(LOCANT_EL)) {
+							nextNextSibling = followingEl;
+						}
+						cycliseCarbohydrateAndApplyAlphaBetaStereo(carbohydrate, ringSize, potentialCarbonyl);
+						ringSize.detach();
+					}
 					cyclisationPerformed = true;
 				}
 				else if (!elName.equals(LOCANT_EL) &&
@@ -1858,6 +1864,70 @@ class ComponentProcessor {
 				applyUnspecifiedRingSizeCyclisationIfPresent(carbohydrate, potentialCarbonyl);
 			}
 		}
+	}
+
+	/**
+	 * Usually just returns the given ring size
+	 * If a dialdose has both carbonyls cyclised, returns both ring sizes, each preceded by its locants, with the one that involves C-1 (which any alpha/beta refers to) first
+	 * e.g. 1,4:6,3-difuranose or 6,3-furanose-1,5-pyranose
+	 * @param ringSize
+	 * @param potentialCarbonyl
+	 * @return
+	 * @throws StructureBuildingException
+	 */
+	private List<Element> findCarbohydrateRingSizes(Element ringSize, Atom potentialCarbonyl) throws StructureBuildingException {
+		List<Element> ringSizes = new ArrayList<>();
+		ringSizes.add(ringSize);
+		Element multiplier = OpsinTools.getPreviousSibling(ringSize);
+		if (multiplier.getName().equals(MULTIPLIER_EL)) {
+			Element locantEl = OpsinTools.getPreviousSibling(multiplier);
+			String[] ringLocants = MATCH_COLONORSEMICOLON.split(StringTools.removeDashIfPresent(locantEl.getValue()));
+			if (ringLocants.length != 2 || !multiplier.getAttributeValue(VALUE_ATR).equals("2")) {
+				throw new StructureBuildingException("Expected locants for two rings but found: " + locantEl.getValue());
+			}
+			Element secondRingSize = ringSize.copy();
+			OpsinTools.insertAfter(ringSize, secondRingSize);
+			OpsinTools.insertBefore(ringSize, new TokenEl(LOCANT_EL, ringLocants[0]));
+			OpsinTools.insertBefore(secondRingSize, new TokenEl(LOCANT_EL, ringLocants[1]));
+			locantEl.detach();
+			multiplier.detach();
+			ringSizes.add(secondRingSize);
+		}
+		else {
+			Element possibleLocant = OpsinTools.getNextSibling(ringSize);
+			if (possibleLocant != null && possibleLocant.getName().equals(LOCANT_EL)) {
+				Element possibleRingSize = OpsinTools.getNextSibling(possibleLocant);
+				if (possibleRingSize != null && possibleRingSize.getName().equals(CARBOHYDRATERINGSIZE_EL)) {
+					ringSizes.add(possibleRingSize);
+				}
+			}
+		}
+		if (ringSizes.size() == 2) {
+			List<String> anomericLocants = new ArrayList<>();
+			for (Element ringSizeEl : ringSizes) {
+				anomericLocants.add(OpsinTools.getPreviousSibling(ringSizeEl).getValue().split(",")[0]);
+			}
+			String c1Locant = potentialCarbonyl.getFirstLocant();
+			String terminalLocant = String.valueOf(potentialCarbonyl.getFrag().getChainLength());
+			if (anomericLocants.get(1).equals(c1Locant)) {
+				Collections.reverse(ringSizes);
+				Collections.reverse(anomericLocants);
+			}
+			if (!anomericLocants.get(0).equals(c1Locant) || !anomericLocants.get(1).equals(terminalLocant) 
+					|| !hasDoubleBondedOxygen(potentialCarbonyl.getFrag().getAtomByLocantOrThrow(terminalLocant))) {
+				throw new StructureBuildingException("Only a dialdose may have two rings, and these must each involve one of its carbonyls");
+			}
+		}
+		return ringSizes;
+	}
+
+	private static boolean hasDoubleBondedOxygen(Atom atom) {
+		for (Bond bond : atom.getBonds()) {
+			if (bond.getOrder() == 2 && bond.getOtherAtom(atom).getElement() == ChemEl.O) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void applyUnspecifiedRingSizeCyclisationIfPresent(Element group, Atom potentialCarbonyl) throws StructureBuildingException {
