@@ -157,6 +157,7 @@ does not define a CFG.
 	<regex name="%aldehyde%" value="÷"/>
 	<regex name="%trivialGlycosyl%" value="ø"/>
 	<regex name="%lactoneAcidInfixForAcyclic%" value="ù"/>
+	<regex name="%amicAcidSuffix%" value="Ź"/>
 	<regex name="%mon%" value="ú"/>
 	<regex name="%endOfFunctionalGroup%" value="û"/>
 	<regex name="%acidStemSuffix%" value="ü"/><!--used for acidStem, chalcogenAcidStem and nonCarboxylicAcid but NOT aminoAcid cf. glycinal -->
@@ -299,7 +300,7 @@ does not define a CFG.
 	<regex name="%systematicAldoseCarbohydrateStem%" value="((%dlStereochemistryPrefix%?%carbohydrateConfigurationalPrefix%%hyphen%?)+%systematicCarbohydrateStem%)"/>
 	<regex name="%casSystematicKetose%" value ="((%dlStereochemistryPrefix%?%carbohydrateConfigurationalPrefix%%hyphen%?)+%locant%%carbohydrateChain%%hyphen%?%carbohydrateUlSuffix%)"/>
 	<regex name="%acyclicCarbohydrateStem%" value ="(%dlStereochemistryAndIsotopes%?%trivialCarbohydrateStem%|%systematicAldoseCarbohydrateStem%(%o%?%optLocantGroupNoOMP%%multiplier%?%carbohydrateUlSuffix%)?|%casSystematicKetose%)"/>
-	<regex name="%acyclicCarbohydrateAcid%" value="(%acyclicCarbohydrateStem%%o%?%hyphen%?%acyclicCarbohydrateAcidSuffix%)"/>
+	<regex name="%acyclicCarbohydrateAcid%" value="(%acyclicCarbohydrateStem%(%o%?%hyphen%?%acyclicCarbohydrateAcidSuffix%|%lactoneAcidInfixForAcyclic%%hyphen%?%locant%%amicAcidSuffix%))"/>
 	<regex name="%acyclicCarbohydrateNonAcid%" value="(%acyclicCarbohydrateStem%%o%?%hyphen%?(%diald%?%ose%%osUloseSuffix%?|%itol%))"/>
 	<regex name="%acyclicCarbohydrate%" value="(%acyclicCarbohydrateAcid%|%acyclicCarbohydrateNonAcid%)"/>
 	<regex name="%acyclicCarbohydrateSubstituent%" value="(%acyclicCarbohydrateNonAcid%%hyphen%?%locant%%locantedAminoAcidOrCarbohydrateYl%|%acyclicCarbohydrateStem%%o%?%hyphen%?%acyclicCarbohydrateAcidInlineSuffix%)"/>

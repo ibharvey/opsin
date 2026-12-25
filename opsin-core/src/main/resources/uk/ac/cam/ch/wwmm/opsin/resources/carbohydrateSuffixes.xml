@@ -58,6 +58,12 @@
 		<token value="uronic acid">uron</token><!--Locanted implicitly to end of chain-->
 	</tokenList>
 
+	<!--a locant indicates which end of the aldaric acid is the amide-->
+	<tokenList tagname="suffix" type="root" symbol="Ź">
+		<token value="amate">amate|amat</token>
+		<token value="amic acid">amic acid|amicacid</token>
+	</tokenList>
+
 <!--May be used as an infix before cyclisation or an acyclic suffix-->
 	<tokenList tagname="suffix" type="root" symbol="ñ">
 		<token value="dialdose">odiald</token>

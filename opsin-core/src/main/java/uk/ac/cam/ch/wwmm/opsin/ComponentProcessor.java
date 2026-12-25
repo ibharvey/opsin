@@ -1813,6 +1813,10 @@ class ComponentProcessor {
 						processAldoseDiSuffix(value, carbohydrate, potentialCarbonyl);
 						suffix.detach();
 					}
+					else if (value.equals("amic acid") || value.equals("amate")) {
+						processAldaricAmicSuffix(carbohydrate, suffix, potentialCarbonyl);
+						suffix.detach();
+					}
 					else if (value.startsWith("uron")){
 						//strictly these are also aldose di suffixes but in practice they are also used on ketoses
 						suffix.addAttribute(new Attribute(LOCANT_ATR, String.valueOf(carbohydrateFrag.getChainLength())));			
@@ -1928,6 +1932,37 @@ class ComponentProcessor {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Converts the acid of an aldaric acid indicated by the locant to an amide e.g. D-glucar-1-amic acid
+	 * @param group
+	 * @param suffix
+	 * @param potentialCarbonyl
+	 * @throws StructureBuildingException
+	 */
+	private void processAldaricAmicSuffix(Element group, Element suffix, Atom potentialCarbonyl) throws StructureBuildingException {
+		Fragment frag = group.getFrag();
+		Element locantEl = OpsinTools.getPreviousSibling(suffix);
+		String terminalLocant = String.valueOf(frag.getChainLength());
+		String amideLocant = locantEl.getValue();
+		boolean amideIsAtC1 = amideLocant.equals(potentialCarbonyl.getFirstLocant());
+		if (frag.getFunctionalAtomCount() != 2 || !(amideIsAtC1 || amideLocant.equals(terminalLocant))) {
+			throw new StructureBuildingException(suffix.getValue() + " requires the locant of one of the acid groups of an aldaric acid");
+		}
+		locantEl.detach();
+		Atom terminalCarbon = frag.getAtomByLocantOrThrow(terminalLocant);
+		for (int i = frag.getFunctionalAtomCount() - 1; i >= 0; i--) {
+			Atom hydroxy = frag.getFunctionalAtom(i).getAtom();
+			boolean isAtC1 = hydroxy.getAtomNeighbours().get(0) != terminalCarbon;
+			if (isAtC1 == amideIsAtC1) {
+				hydroxy.setElement(ChemEl.N);
+				frag.removeFunctionalAtom(i);
+			}
+			else if (suffix.getAttributeValue(VALUE_ATR).equals("amate")) {
+				hydroxy.addChargeAndProtons(-1, -1);
+			}
+		}
 	}
 
 	private void applyUnspecifiedRingSizeCyclisationIfPresent(Element group, Atom potentialCarbonyl) throws StructureBuildingException {
