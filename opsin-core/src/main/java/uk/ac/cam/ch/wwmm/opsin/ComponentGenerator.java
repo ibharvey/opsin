@@ -3624,7 +3624,7 @@ class ComponentGenerator {
 					if (ACIDSTEM_TYPE_VAL.equals(possibleAcid.getAttributeValue(TYPE_ATR))) {
 						if (possibleAcid.getAttribute(SUFFIXAPPLIESTO_ATR) != null && possibleAcid.getAttributeValue(SUFFIXAPPLIESTO_ATR).split(",").length > 1) {//multi acid. yl should be one oyl and the rest carboxylic acids
 							Element suffix = OpsinTools.getNextSibling(possibleAcid, SUFFIX_EL);
-							if (suffix.getAttribute(ADDITIONALVALUE_ATR) == null) {
+							if (suffix.getAttribute(ADDITIONALVALUE_ATR) == null && !possibleAcid.getValue().equals("phthal")) {//phthaloyl forms imides
 								suffix.addAttribute(new Attribute(ADDITIONALVALUE_ATR, "ic"));
 							}
 						}
