@@ -48,24 +48,24 @@
 	<regexToken regex="(-%locantTypes%(,%locantTypes%)*)?-(d|1[34]C|15N|1[78]O)([1-9][0-9]?)?" symbol="ÿ" type="boughtonSystem" tagname="isotopeSpecification" determinise="yes" />
 	<regex name="%isotopesLessThanTen%" regex="([2-9]He|[2-9]Li|[5-9]Be|[6-9]B|[89]C)"/>
 	<regexToken regex="(%locantTypes%(,%locantTypes%)*-)?(%isotopesLessThanTen%|[1-9][0-9]{1,2}(%elementSymbol%|Bi))([1-9][0-9]?)?|(%locantTypes%(,%locantTypes%)*-)[1-3]H([1-9][0-9]?)?|[1-3]H[1-9][0-9]?" symbol="Ā" type="iupacSystem" tagname="isotopeSpecification" determinise="yes" />
-	<regexToken regex="[1-3]H" symbol="Ŷ" type="iupacSystem" tagname="isotopeSpecification" determinise="yes" /><!--hydrogen nuclide without a count, only used where a single position is available as it looks like indicated hydrogen-->
+	<regexToken regex="[1-3]H" symbol="č" type="iupacSystem" tagname="isotopeSpecification" determinise="yes" /><!--hydrogen nuclide without a count, only used where a single position is available as it looks like indicated hydrogen-->
 	<regex name="%isotopeAndCount%" regex="((%isotopesLessThanTen%|[1-9][0-9]{1,2}(%elementSymbol%|Bi)|[1-3]H)([1-9][0-9]?)?)"/>
 	<regex name="%isotopeAtLocants%" regex="((%locantTypes%(,%locantTypes%)*-)?%isotopeAndCount%)"/>
 	<regex name="%isotopeInGroup%" regex="((methyl|carbonyl|carboxyl?|carbamimidoyl)-(%isotopeAndCount%|\(%isotopeAndCount%(,%isotopeAndCount%)*\)))"/>
 	<regex name="%isotopesIncludingInGroup%" regex="((%isotopeAtLocants%,)*%isotopeInGroup%(,(%isotopeAtLocants%|%isotopeInGroup%))*)"/>
-	<regexToken regex="\[%isotopesIncludingInGroup%\]-?" symbol="Ƽ" type="iupacSystemBracketed" tagname="isotopeSpecification" determinise="yes" /><!--nuclides located using the name of a group of the parent e.g. [methyl-14C]-->
-	<regexToken regex="[\(\{]%isotopesIncludingInGroup%[\)\}]-?" symbol="ƽ" type="iupacSystemBracketed" tagname="isotopeSpecification" determinise="yes" /><!--As above, but only where (methyl-14C) cannot be a substituent-->
-	<regexToken regex="(?&lt;![0-9][a-g]?'{0,3}[\[\(\{])" symbol="ŷ" ignoreWhenWritingXML="yes" tagname="NA"/><!--not in brackets directly after a locant c.f. added hydrogen e.g. 1(2H)-->
+	<regexToken regex="\[%isotopesIncludingInGroup%\]-?" symbol="ĕ" type="iupacSystemBracketed" tagname="isotopeSpecification" determinise="yes" /><!--nuclides located using the name of a group of the parent e.g. [methyl-14C]-->
+	<regexToken regex="[\(\{]%isotopesIncludingInGroup%[\)\}]-?" symbol="Ė" type="iupacSystemBracketed" tagname="isotopeSpecification" determinise="yes" /><!--As above, but only where (methyl-14C) cannot be a substituent-->
+	<regexToken regex="(?&lt;![0-9][a-g]?'{0,3}[\[\(\{])" symbol="Ď" ignoreWhenWritingXML="yes" tagname="NA"/><!--not in brackets directly after a locant c.f. added hydrogen e.g. 1(2H)-->
 
 	<regex name="%lambdaConvention%" regex="(%locantTypes%?[lL][aA][mM][bB][dD][aA](%superScriptedNumber%|[0-9]+))" />
 	<regexToken regex="(%lambdaConvention%,|%locantTypes%,)*(%lambdaConvention%,(%lambdaConvention%,|%locantTypes%,)*(%locantTypes%-|%locantTypesOptionalHyphen%-?)|%lambdaConvention%-?)" symbol="¡" tagname="lambdaConvention" determinise="yes" /><!--a set of either locants or lamdas. There must be at least one lambda-->
 	<regex name="%deltaConvention%" regex="(%locant%?[dD][eE][lL][tT][aA](%superScriptedNumber%|[0-9]+))"/>
-	<regexToken regex="(%deltaConvention%,)*%deltaConvention%-?" symbol="š" tagname="deltaConvention" determinise="yes"/><!--number of double bonds at an atom of a cumulative ring e.g. 8delta2. The locant may be that of a preceding lambda-->
+	<regexToken regex="(%deltaConvention%,)*%deltaConvention%-?" symbol="Đ" tagname="deltaConvention" determinise="yes"/><!--number of double bonds at an atom of a cumulative ring e.g. 8delta2. The locant may be that of a preceding lambda-->
 	<regexToken regex="[sS][pP][iI][rR][oO]-?%openBracket%[1-9][0-9]*([\.,][0-9]+%superScriptedNumber%?)+%closeBracket%-?" symbol="S" tagname="spiro" determinise="yes"/>
 
 	<regex name="%superScriptedVonBaeyerDescriptor%" regex="([\.,][0-9]+(\^[0-9]+,[0-9]+(\^\^)?|\^?%openBracket%([sS][uU][pP][ ]?)?[0-9]+,[0-9]+%closeBracket%|\~[0-9]+,[0-9]+\~|\*[0-9]+,[0-9]+\*|\&lt;[0-9]+,[0-9]+\&gt;|[0-9]+,[0-9]+))"/>
 	<regexToken regex="[cC][yY][cC][lL][oO]-?%openBracket%[0-9]+[\.,][0-9]+[\.,][0-9]+%superScriptedVonBaeyerDescriptor%*%closeBracket%-?" symbol="B" tagname="vonBaeyer" determinise="yes"/>
-	<regexToken regex="1%elementSymbol%-" symbol="ž" tagname="firstRingAtom" determinise="yes"/><!--the element at position 1 of a von Baeyer system of alternating heteroatoms e.g. 1N- -->
+	<regexToken regex="1%elementSymbol%-" symbol="ď" tagname="firstRingAtom" determinise="yes"/><!--the element at position 1 of a von Baeyer system of alternating heteroatoms e.g. 1N- -->
 	<regex name="%phaneAttachmentLocant%" regex="[1-9][0-9]*[a-g]?'*"/>
 	<regex name="%phaneAmplification%" regex="[1-9][0-9]*(,[1-9][0-9]*)*\(%phaneAttachmentLocant%(,%phaneAttachmentLocant%)*\)"/>
 	<regexToken regex="%phaneAmplification%(,%phaneAmplification%)*-?" symbol="ć" tagname="phaneLocants" determinise="yes"/>
@@ -79,7 +79,7 @@
 	<regexToken regex="%openBracket%((%firstOrderFusion%(:%firstOrderFusion%)+)|(%omittedLocantFirstOrderFusion%(,%omittedLocantFirstOrderFusion%)+)|(%higherOrderFusion%(;%higherOrderFusion%)+)|(%omittedLocantAmbiguousOrderFusion%(:%omittedLocantAmbiguousOrderFusion%)+))%closeBracket%" symbol="­" tagname="fusion" determinise="yes"/><!--e.g. dithieno[2',3':3,4;2",3":6,7]-->
 	<regexToken regex="(%indicatedHydrogen%(,%indicatedHydrogen%)*|%openBracket%%indicatedHydrogen%(,%indicatedHydrogen%)*%closeBracket%)-?" symbol="e" tagname="indicatedHydrogen" determinise="yes"/>
 	<regexToken regex="[isn]-" symbol="n" tagname="alkaneStemModifier" determinise="yes"/><!--case sensitive so must be a regex-->
-	<regexToken regex="[aA][nN][eE]?\([1-9][0-9]?\)" symbol="Ġ" tagname="unsaturator" value="1" determinise="yes"/><!--ane with a hydrogen count e.g. diborane(4)-->
+	<regexToken regex="[aA][nN][eE]?\([1-9][0-9]?\)" symbol="Č" tagname="unsaturator" value="1" determinise="yes"/><!--ane with a hydrogen count e.g. diborane(4)-->
 	<regexToken regex="([oO][rR][tT][hH][oO]|[mM][eE][tT][aA]|[pP][aA][rR][aA])-?|(o|[mM]|[p])-" symbol="O" tagname="orthoMetaPara" determinise="yes"/><!-- O- and P- means oxygen and phosphorus locant-->
 	<regexToken regex="%locantTypes%,%locantTypes%([:;]%locantTypes%,%locantTypes%)*([:;]%locantTypes%,(%locantTypes%-|%locantTypesOptionalHyphen%-?))" symbol="L" tagname="colonOrSemiColonDelimitedLocant" determinise="yes"/>
 	<regexToken regex="%openBracket%[1-9]'*->?[1-9]'*%closeBracket%" symbol="ì" tagname="biochemicalLinkage" determinise="yes"/>
@@ -104,7 +104,7 @@
 	<regex name="%cycloSeco%" regex="(%skeletalLocant%,%skeletalLocant%(:%skeletalLocant%,%skeletalLocant%)*-%skeletalMultiplier%?([cC][yY][cC][lL][oO]|[sS][eE][cC][oO]))"/>
 	<regex name="%abeoRetro%" regex="(%locant%\(%locant%->%locant%\)-?[aA][bB][eE][oO]|%locant%,%locant%-[rR][eE][tT][rR][oO])"/>
 	<regex name="%skeletalModifications%" regex="(%orientedHydrogens%?(%norApoEpi%|%homo%|%cycloSeco%|%abeoRetro%|[dD][eE][sS]-[A-D](,[A-D])*)-?)+"/>
-	<regexToken regex="([eE][nN][tT]-|([eE][nN][tT]-)?(%indicatedHydrogen%(,%indicatedHydrogen%)*-)?%skeletalModifications%)" symbol="Š" tagname="skeletalModification" determinise="yes"/>
+	<regexToken regex="([eE][nN][tT]-|([eE][nN][tT]-)?(%indicatedHydrogen%(,%indicatedHydrogen%)*-)?%skeletalModifications%)" symbol="ē" tagname="skeletalModification" determinise="yes"/>
 	<regex name="%relativeOrientationStereochemTerm%" regex="((%locant%-?)?([eE][xX][oO]|[eE][nN][dD][oO]|[sS][yY][nN]|[aA][nN][tT][iI]))"/>
 	<regex name="%cisTransOptionallyLocanted%" regex="((%locantTypes%-?)?([cC][iI][sS]|[tT][rR][aA][nN][sS]))"/>
 	<regex name="%stereochemPossibilities%" regex="((%locantTypes%(%openBracket%%locantTypes%%closeBracket%)?)?([EZez]|EZ|ez|[RSrs](\^?\*)?|RS|RorS|SorR|RandS|SandR|EorZ|ZorE|EandZ|ZandE|[sS][eE][qQ]([cC][iI][sS]|[tT][rR][aA][nN][sS])|R/S|rs|r/s|SR|M|P|Ra|Sa|Sp|Rp)|%locantTypes%(%openBracket%%locantTypes%%closeBracket%)?([mp]|[xX][iI])|%cisTransOptionallyLocanted%|%alphaBetaLocant%|%relativeOrientationStereochemTerm%)"/>

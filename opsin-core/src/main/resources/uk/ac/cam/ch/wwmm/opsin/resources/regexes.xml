@@ -128,7 +128,7 @@ does not define a CFG.
 	<regex name="%inlineSuffixAllowingPrefixes%" value="Û"/>
 	<regex name="%dlStereochemistry%" value="Ü"/>
 	<regex name="%subtractivePrefix%" value="Ý"/>
-	<regex name="%skeletalModification%" value="Š"/><!--must be in front of a natural product-->
+	<regex name="%skeletalModification%" value="ē"/><!--must be in front of a natural product-->
 	<regex name="%canBeDlPrefixedSimpleGroup%" value="Þ"/>
 	<regex name="%trivialRingSubstituent%" value="ß"/>
 	<regex name="%carbohydrateConfigurationalPrefix%" value="à"/>
@@ -158,7 +158,7 @@ does not define a CFG.
 	<regex name="%aldehyde%" value="÷"/>
 	<regex name="%trivialGlycosyl%" value="ø"/>
 	<regex name="%lactoneAcidInfixForAcyclic%" value="ù"/>
-	<regex name="%amicAcidSuffix%" value="Ź"/>
+	<regex name="%amicAcidSuffix%" value="Ĕ"/>
 	<regex name="%mon%" value="ú"/>
 	<regex name="%endOfFunctionalGroup%" value="û"/>
 	<regex name="%acidStemSuffix%" value="ü"/><!--used for acidStem, chalcogenAcidStem and nonCarboxylicAcid but NOT aminoAcid cf. glycinal -->
@@ -176,15 +176,15 @@ does not define a CFG.
 	<regex name="%phane%" value="Ĉ"/>
 	<regex name="%acidSymbols%" value="ĉ"/>
 	<regex name="%acidWord%" value="Ċ"/>
-	<regex name="%aneWithHydrogenCount%" value="Ġ"/>
-	<regex name="%iupacHydrogenIsotopeWithoutCount%" value="Ŷ"/>
-	<regex name="%isotopesIncludingInGroup%" value="Ƽ"/>
-	<regex name="%isotopesIncludingInGroupAnyBracket%" value="(Ƽ|ƽ)"/>
-	<regex name="%notInBracketsAfterLocant%" value="ŷ"/>
-	<regex name="%firstRingAtom%" value="ž"/>
-	<regex name="%deltaConvention%" value="š"/>
-	<regex name="%cyclicBridgeStem%" value="ż"/>
-	<regex name="%divalentPartOfBridge%" value="ź"/>
+	<regex name="%aneWithHydrogenCount%" value="Č"/>
+	<regex name="%iupacHydrogenIsotopeWithoutCount%" value="č"/>
+	<regex name="%isotopesIncludingInGroup%" value="ĕ"/>
+	<regex name="%isotopesIncludingInGroupAnyBracket%" value="(ĕ|Ė)"/>
+	<regex name="%notInBracketsAfterLocant%" value="Ď"/>
+	<regex name="%firstRingAtom%" value="ď"/>
+	<regex name="%deltaConvention%" value="Đ"/>
+	<regex name="%cyclicBridgeStem%" value="đ"/>
+	<regex name="%divalentPartOfBridge%" value="Ē"/>
 
 <!-- composite regexes-->
 

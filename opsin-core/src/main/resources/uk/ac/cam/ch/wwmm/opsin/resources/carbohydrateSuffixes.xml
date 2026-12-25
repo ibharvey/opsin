@@ -59,7 +59,7 @@
 	</tokenList>
 
 	<!--a locant indicates which end of the aldaric acid is the amide-->
-	<tokenList tagname="suffix" type="root" symbol="Ź">
+	<tokenList tagname="suffix" type="root" symbol="Ĕ">
 		<token value="amate">amate|amat</token>
 		<token value="amic acid">amic acid|amicacid</token>
 	</tokenList>

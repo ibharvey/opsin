@@ -133,14 +133,14 @@
 		<token value="-OCN=C-">(epoxymethanoazenometheno)|(epoxymethanonitrilometheno)|[1]oxa[3]azabut-3-eno</token>
 		<token value="-OC=NC-">(epoxymethenoazenomethano)|(epoxymethenonitrilomethano)|[1]oxa[3]azabut-2-eno</token>
 	</tokenList>
-	<tokenList tagname="fusedRingBridge" symbol="ź"><!--only bridges when part of a composite bridge e.g. methanooxymethano-->
+	<tokenList tagname="fusedRingBridge" symbol="Ē"><!--only bridges when part of a composite bridge e.g. methanooxymethano-->
 		<token value="-O-">oxy</token>
 		<token value="-S-">sulfano|thio</token>
 		<token value="-[SeH2]-">selano|seleno</token>
 		<token value="-[TeH2]-">tellano|telluro</token>
 		<token value="-N-">azano|imino</token>
 	</tokenList>
-	<tokenList tagname="fusedRingBridge" symbol="ż"><!--cyclic bridges, preceded by the locants of the atoms that are attached-->
+	<tokenList tagname="fusedRingBridge" symbol="đ"><!--cyclic bridges, preceded by the locants of the atoms that are attached-->
 		<token value="c1ccccc1" labels="1/2/3/4/5/6">benzeno|epibenzeno</token>
 		<token value="c1cccc2ccccc12" labels="1/2/3/4/4a/5/6/7/8/8a">naphthaleno|epinaphthaleno</token>
 		<token value="o1cccc1" labels="1/2/3/4/5">furano|epifurano</token>
