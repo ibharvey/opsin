@@ -536,8 +536,13 @@ class StereochemistryHandler {
 		if (groupType == StereoGroupType.Rac || groupType == StereoGroupType.Rel) {
 			throw new StereochemistryException("Racemic or relative axial stereochemistry is not currently supported");
 		}
-		Atom[] carriers = notExplicitlyDefinedAxialBondMap.get(bond).getOrderedStereoAtoms();
-		bond.setBondStereoElement(carriers, axialSteroVal);
+		if (axialSteroVal == null) {//explicitly undefined
+			bond.setBondStereo(null);
+		}
+		else {
+			Atom[] carriers = notExplicitlyDefinedAxialBondMap.get(bond).getOrderedStereoAtoms();
+			bond.setBondStereoElement(carriers, axialSteroVal);
+		}
 		notExplicitlyDefinedAxialBondMap.remove(bond);
 	}
 
@@ -1050,7 +1055,7 @@ class StereochemistryHandler {
 	/**
 	 * Handles assignment of alpha and beta stereochemistry to appropriate ring systems
 	 * Currently these are only assignable to natural products
-	 * Xi (unknown) stereochemistry is applicable to any tetrahedral centre
+	 * Xi (unknown) stereochemistry is applicable to any tetrahedral centre, double bond or chirality axis
 	 * @param stereoChemistryEl
 	 * @throws StructureBuildingException
 	 */
@@ -1083,8 +1088,27 @@ class StereochemistryHandler {
 				notExplicitlyDefinedStereoCentreMap.remove(potentialStereoAtom);
 				return;
 			}
+			if (alphaOrBeta.equals("xi") && attemptToLeaveStereoUndefined(fragment, locant)) {
+				return;
+			}
 		}
 		throw new StructureBuildingException("Could not find atom that: " + stereoChemistryEl.toXML() + " appeared to be referring to");
+	}
+
+
+	/**
+	 * Handles xi (unknown) stereochemistry of a double bond, cumulene or biaryl axis
+	 * @param fragment
+	 * @param locant
+	 * @return Whether the locant refers to such a unit
+	 * @throws StereochemistryException
+	 */
+	private boolean attemptToLeaveStereoUndefined(Fragment fragment, String locant) throws StereochemistryException {
+		if (attemptAssignmentOfStereoBondToFragment(fragment, "EZ", locant, false) ||
+				attemptAssignmentOfCumuleneStereoToFragment(fragment, true, null, locant, false, StereoGroupType.Abs)) {
+			return true;
+		}
+		return attemptAssignmentOfAxialStereoFragment(fragment, null, locant, StereoGroupType.Abs);
 	}
 
 

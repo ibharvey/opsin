@@ -1237,6 +1237,15 @@ public class StereochemistryTest {
 		}
 	}
 
+	@Test
+	public void testXiStereo() {
+		assertEquals("CC=CCC", n2s.parseChemicalName("(2\u039E)-pent-2-ene").getSmiles());
+		assertEquals("CC=C=CC", n2s.parseChemicalName("(2xi)-penta-2,3-diene").getSmiles());
+		assertAxialSmiles("C=1(C(=CC=C2C=CC=CC12)O)C=1C(=CC=C2C=CC=CC12)O", "(1xi)-[1,1'-binaphthalene]-2,2'-diol");
+		assertEquals(n2s.parseChemicalName("(5E)-hepta-2,5-diene").getSmiles(), n2s.parseChemicalName("(2xi,5E)-hepta-2,5-diene").getSmiles());
+		assertEquals(OPSIN_RESULT_STATUS.FAILURE, n2s.parseChemicalName("(4xi)-pent-2-ene").getStatus());
+	}
+
 	private String atomRefsToIdStr(Atom[] atomRefs4) {
 		StringBuilder sb = new StringBuilder();
 		for (int i = 0; i < atomRefs4.length; i++) {

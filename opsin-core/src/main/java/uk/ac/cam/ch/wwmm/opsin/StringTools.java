@@ -153,6 +153,7 @@ class StringTools {
             case '\u03c7': return "chi";
             case '\u03c8': return "psi";
             case '\u03c9': return "omega";
+            case '\u039e': return "Xi";
             
             case '\u1D05': return "D";//small capitals
             case '\u029F': return "L";
