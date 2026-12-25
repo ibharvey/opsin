@@ -196,6 +196,7 @@ class StructureBuildingMethods {
 			}
 			else{
 				Atom atomToSubstituteAt = findSubstitutionTarget(subBracketOrRoot, locantString);
+				atomToSubstituteAt = HydroxySubstitution.correctLocantedTarget(state, subBracketOrRoot, frag, locantString, atomToSubstituteAt);
 				if (atomToSubstituteAt == null){
 					throw new StructureBuildingException("Cannot find in scope fragment with atom with locant " + locantString + ".");
 				}
@@ -270,6 +271,9 @@ class StructureBuildingMethods {
 							}
 							break;
 						}
+					}
+					if (atomsToJoinTo == null) {
+						atomsToJoinTo = HydroxySubstitution.findHydroxysForUnlocantedSubstituent(subBracketOrRoot, frag, 1);
 					}
 					if (atomsToJoinTo == null) {
 						atomsToJoinTo = findAtomsForSubstitution(subBracketOrRoot, 1, frag.getOutAtom(0).getValency());
@@ -349,6 +353,9 @@ class StructureBuildingMethods {
 			locants = locantsAtrValue.split(",");
 		}
 		String bridgeLocantsAtrValue = subOrBracket.getAttributeValue(BRIDGELOCANT_ATR);
+		if (locants != null && bridgeLocantsAtrValue == null) {
+			locants = HydroxySubstitution.distributeOxygenLocant(subOrBracket, locants);//e.g. 2,3-O-dimethyl
+		}
 		String[] bridgeLocants = bridgeLocantsAtrValue != null ? bridgeLocantsAtrValue.split(",") : null;
 		Element parentWordOrBracket = subOrBracket.getParent();
 		int indexOfSubOrBracket = parentWordOrBracket.indexOf(subOrBracket);
@@ -431,6 +438,9 @@ class StructureBuildingMethods {
 					}
 					break;
 				}
+			}
+			if (atomsToJoinTo == null) {
+				atomsToJoinTo = HydroxySubstitution.findHydroxysForUnlocantedSubstituent(subBracketOrRoot, frag, numOfSubstituents);
 			}
 			if (atomsToJoinTo == null) {
 				atomsToJoinTo = findAtomsForSubstitution(subBracketOrRoot, numOfSubstituents, frag.getOutAtom(0).getValency());

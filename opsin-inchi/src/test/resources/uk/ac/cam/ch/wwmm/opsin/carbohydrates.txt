@@ -295,3 +295,4 @@ D-gluconohydrazide	InChI=1S/C6H14N2O6/c7-8-6(14)5(13)4(12)3(11)2(10)1-9/h2-5,9-1
 methyl (methyl alpha-D-glucopyranosid)uronate	InChI=1S/C8H14O7/c1-13-7(12)6-4(10)3(9)5(11)8(14-2)15-6/h3-6,8-11H,1-2H3/t3-,4-,5+,6-,8-/m0/s1
 ethyl (methyl alpha-D-arabino-hex-2-ulopyranosid)onate	InChI=1S/C9H16O7/c1-3-15-8(13)9(14-2)7(12)6(11)5(10)4-16-9/h5-7,10-12H,3-4H2,1-2H3/t5-,6-,7+,9-/m1/s1
 methyl (4-nitrophenyl 2,3,4-tri-O-acetyl-beta-D-glucopyranosid)uronate	InChI=1S/C19H21NO12/c1-9(21)28-14-15(29-10(2)22)17(30-11(3)23)19(32-16(14)18(24)27-4)31-13-7-5-12(6-8-13)20(25)26/h5-8,14-17,19H,1-4H3/t14-,15-,16-,17+,19+/m0/s1
+2,3-O-dimethyl-D-glucose	InChI=1/C8H16O6/c1-13-6(4-10)8(14-2)7(12)5(11)3-9/h4-9,11-12H,3H2,1-2H3/t5-,6+,7-,8-/m1/s1
