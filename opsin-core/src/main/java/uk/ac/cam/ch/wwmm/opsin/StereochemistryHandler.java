@@ -706,6 +706,10 @@ class StereochemistryHandler {
 			if (attemptAssignmentOfStereoCentreToFragment(fragment, rOrS, locant, grpType)) {
 				return;
 			}
+			if (locant == null && containsSecondaryPhosphaneStereocentre(fragment)) {
+				//the descriptor would otherwise be given to a stereocentre within one of the substituents of the phosphane
+				throw new StereochemistryException(stereoChemistryEl.getValue() + " appears to refer to a secondary phosphane/arsane, which are not supported as stereocentres");
+			}
 		}
 		Element possibleWordParent = parentSubBracketOrRoot.getParent();
 		if (possibleWordParent.getName().equals(WORD_EL) && possibleWordParent.getChild(0).equals(parentSubBracketOrRoot)){
@@ -744,6 +748,33 @@ class StereochemistryHandler {
 		throw new StereochemistryException("Could not find atom that: " + stereoChemistryEl.toXML() + " appeared to be referring to");
 	}
 
+
+	/**
+	 * Does the fragment contain a P/As with a hydrogen and two different substituents
+	 * @param fragment
+	 * @return
+	 */
+	private boolean containsSecondaryPhosphaneStereocentre(Fragment fragment) {
+		if (stereoAnalyser == null) {
+			return false;
+		}
+		for (Atom atom : fragment) {
+			if ((atom.getElement() == ChemEl.P || atom.getElement() == ChemEl.As) && atom.getBondCount() == 3 && atom.getIncomingValency() == 3) {
+				int hydrogens = 0;
+				Set<Integer> environments = new HashSet<>();
+				for (Atom neighbour : atom.getAtomNeighbours()) {
+					environments.add(stereoAnalyser.getAtomEnvironmentNumber(neighbour));
+					if (neighbour.getElement() == ChemEl.H) {
+						hydrogens++;
+					}
+				}
+				if (hydrogens == 1 && environments.size() == 3) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 
 	/**
 	 * Nitrogens at the bridgeheads of ring systems are only treated as stereocentres if a descriptor is given for them.
