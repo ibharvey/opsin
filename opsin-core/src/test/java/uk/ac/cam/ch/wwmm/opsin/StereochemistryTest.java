@@ -1116,6 +1116,20 @@ public class StereochemistryTest {
 		}
 	}
 
+	private void assertAxialSmiles(String expectedSmiles, String name) {
+		assertEquals(expectedSmiles, n2s.parseChemicalName(name).getSmiles(SmilesOptions.CXSMILES_ATROPISOMERS_HACK), name);
+	}
+
+	/**
+	 * Expected values checked with RDKit's CIP labeler (which gives M/P for these)
+	 */
+	@Test
+	public void testAxialStereoDuplicatesAtomAtEndOfAxis() {
+		//the axis atom has a double bond to C-2, so C-2 has a duplicate carbon for it
+		assertAxialSmiles("ClCC1=C(C2=CC=CC=C2C=C1)C1=C(C=CC=C1C)Cl |wU:3.2|", "(M)-2-(chloromethyl)-1-(2-chloro-6-methylphenyl)naphthalene");
+		assertAxialSmiles("CC1=C(C2=CC=CC=C2C=C1)C1=C(C=CC2=CC=CC=C12)C |wU:2.1|", "(M)-2,2'-dimethyl-1,1'-binaphthalene");
+	}
+
 	private String atomRefsToIdStr(Atom[] atomRefs4) {
 		StringBuilder sb = new StringBuilder();
 		for (int i = 0; i < atomRefs4.length; i++) {
