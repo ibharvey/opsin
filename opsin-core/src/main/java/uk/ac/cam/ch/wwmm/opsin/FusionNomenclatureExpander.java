@@ -42,6 +42,9 @@ class FusionNomenclatureExpander {
 			if (beforeBracket != null && beforeBracket.getName().equals(MULTIPLIER_EL)) {
 				Element beforeMultiplier = OpsinTools.getPreviousSibling(beforeBracket);
 				if (afterBracket != null && afterBracket.getName().equals(FUSION_EL)) {
+					if (beforeMultiplier != null && beforeMultiplier.getName().equals(MULTIPLIER_EL)) {
+						throw new StructureBuildingException("Unexpected multiplier: " + beforeMultiplier.getValue());
+					}
 					writeOutMultipliedComponent(state, contents, beforeBracket, afterBracket);
 				}
 				else if (beforeMultiplier == null || !beforeMultiplier.getName().equals(FUSION_EL)) {
