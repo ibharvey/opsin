@@ -319,7 +319,9 @@ does not define a CFG.
 	<regex name="%hantzschWidmanRing%" value = "((%locantGroupNoStartingHyphen%|%bracketedLocant%)?((%multiplierNotGroup%?(%hwHeteroatomOnly%|%heteroAtom%))*%multiplierNotGroup%?%hwAneCompatible%%hwAne%|((%multiplierNotGroup%?%hwHeteroAtom%){2,}|%multiplierNotGroup%?%hwIneCompatible%)%hwIne%|(%multiplierNotGroup%?(%hwHeteroatomOnly%|%heteroAtom%))*%multiplierNotGroup%?%hwHeteroAtom%%hantzschWidmanSuffix%))"/>
 	<regex name="%fusionComponent%" value = "(%fusionRing%|(%locantThatNeedsBrackets%|%bracketedLocant%)?%fusionRingAcceptsFrontLocants%|%benzo%|%cycloChainSubstituent%%a%?|%annulen%%o%|%semiTrivialFusedRing%%o%|%hantzschWidmanRing%%o%)"/>
 	<regex name="%cyclicUnsaturableHydrocarbonGroup%" value = "(%cyclicUnsaturableHydrocarbon%%a%?%unsaturationBlock%)" />
-	<regex name="%naturalProductGroup%" value = "(%naturalProductRequiresUnsaturator%%a%?%unsaturationBlock%)" />
+	<!--The configuration of the parent is after nondetachable prefixes e.g. 4-oxa-5alpha-androstane, benzo[2,3]-5alpha-androstane-->
+	<regex name="%naturalProductStereoPrefixes%" value = "(%heteroReplacement%+|%fusionComponent%%fusionBracket%%hyphen%?)" />
+	<regex name="%naturalProductGroup%" value = "((%naturalProductStereoPrefixes%%alphaBetaStereochemLocant%)?%naturalProductRequiresUnsaturator%%a%?%unsaturationBlock%)" />
 	<regex name="%trivialRingSubstituentGroup%" value = "(%bracketedLocant%?%trivialRingSubstituentAnySuffix%%suffixGroup%)" />
 	<regex name="%trivialRingSubstituentSub%" value = "(%bracketedLocant%?(%trivialRingSubstituentAnySuffix%|%trivialRingSubstituentInlineOnly%)%inlineSuffixGroup%|%trivialRingSubstituent%)" />
 	<!-- allows abbreviated alkanes e.g. bicyclo[2.2.2]octyl instead of bicyclo[2.2.2]octanyl-->

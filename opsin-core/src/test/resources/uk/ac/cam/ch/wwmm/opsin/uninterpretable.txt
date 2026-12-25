@@ -104,3 +104,6 @@ guanosine 5'-(dihydrogen methylenediphosphonate)
 5-apo-androstane
 des-D-5alpha-pregnane
 3beta-hydroxy-ent-5alpha-androstane
+benzo[2,4]-5alpha-androstane
+benzo[16,17]-5alpha-pregnane
+pyrazolo[2,3]-5alpha-androstane

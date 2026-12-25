@@ -58,6 +58,13 @@ class FusedRingBuilder {
 						startingEl = beforeBenzo;
 					}
 				}
+				if (BIOCHEMICAL_SUBTYPE_VAL.equals(group.getAttributeValue(SUBTYPE_ATR))) {//e.g. benzo[2,3]-5alpha-androstane
+					Element previous = OpsinTools.getPreviousSibling(startingEl);
+					while (previous != null && previous.getName().equals(STEREOCHEMISTRY_EL) && ALPHA_OR_BETA_TYPE_VAL.equals(previous.getAttributeValue(TYPE_ATR))) {
+						startingEl = previous;
+						previous = OpsinTools.getPreviousSibling(startingEl);
+					}
+				}
 				Element possibleGroup = OpsinTools.getPreviousSiblingIgnoringCertainElements(startingEl, new String[]{MULTIPLIER_EL, FUSION_EL});
 				if (!groups.get(i-1).equals(possibleGroup) || PHANE_SUBTYPE_VAL.equals(group.getAttributeValue(SUBTYPE_ATR))){//end of fused ring system
 					if (groupsInFusedRing.size()>=2){
@@ -79,6 +86,14 @@ class FusedRingBuilder {
 	 * @throws StructureBuildingException
 	 */
 	void buildFusedRing() throws StructureBuildingException{
+		if (NaturalProductFusion.isNaturalProductFusion(groupsInFusedRing)) {//e.g. benzo[2,3]-5alpha-androstane
+			Element component = groupsInFusedRing.get(0);
+			if (ALKANESTEM_SUBTYPE_VAL.equals(component.getAttributeValue(SUBTYPE_ATR))) {
+				aromatiseCyclicAlkane(component);
+			}
+			NaturalProductFusion.fuse(state, component, lastGroup);
+			return;
+		}
 		/*
 		 * Apply any nonstandard ring numbering, sorts atomOrder by locant
 		 * Aromatises appropriate cycloalkane rings, Rejects groups with acyclic atoms
